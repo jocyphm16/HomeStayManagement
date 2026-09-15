@@ -1,0 +1,93 @@
+﻿@model NhaTroManagement.Models.Entities.Invoice
+@{
+    ViewData["Title"] = "Chi tiết hóa đơn";
+}
+
+<h3>Hóa đơn <small class="text-muted">#@Model.InvoiceCode</small></h3>
+<p>Phòng @Model.Contract?.Room?.RoomCode — Người thuê: @Model.Contract?.Tenant?.FullName</p>
+
+<table class="table table-bordered" style="max-width: 700px;">
+    <thead>
+        <tr><th>Khoản mục</th><th>Số cũ</th><th>Số mới</th><th>SL/Tiêu thụ</th><th>Đơn giá</th><th>Thành tiền</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var d in Model.Details)
+        {
+            <tr>
+                <td>@d.ItemType</td>
+                <td>@d.OldValue</td>
+                <td>@d.NewValue</td>
+                <td>@d.Quantity</td>
+                <td>@d.UnitPrice.ToString("N0")</td>
+                <td>@d.Amount.ToString("N0")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<table class="table table-borderless" style="max-width: 400px;">
+    <tr><th>Trừ tạm ứng</th><td>-@Model.AdvanceDeducted.ToString("N0")đ</td></tr>
+    <tr><th>Nợ kỳ trước</th><td>+@Model.PreviousDebtAmount.ToString("N0")đ</td></tr>
+    <tr><th><strong>Tổng phải thu</strong></th><td><strong>@Model.TotalAmount.ToString("N0")đ</strong></td></tr>
+    <tr><th>Đã thu</th><td>@Model.PaidAmount.ToString("N0")đ</td></tr>
+</table>
+
+@{
+    var remaining = Model.TotalAmount - Model.PaidAmount;
+}
+@if (remaining > 0 && Model.Status != NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
+{
+    <div class="text-center my-3">
+        <p class="mb-1"><strong>Quét mã để chuyển khoản</strong></p>
+        <img src="@Url.Action("QrImage", "Invoice", new { id = Model.Id })" style="width:200px;height:200px;" alt="QR chuyển khoản" />
+        <p class="text-muted small mt-2">
+            Đây là QR hỗ trợ điền sẵn thông tin chuyển khoản — hệ thống <strong>KHÔNG tự động xác nhận đã thanh toán</strong>.
+            Vui lòng kiểm tra tài khoản ngân hàng và ghi nhận thanh toán thủ công bên dưới.
+        </p>
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (Model.Status != NhaTroManagement.Models.Entities.InvoiceStatus.DaThuDu)
+{
+    <h5 class="mt-4">Ghi nhận thanh toán</h5>
+    <form asp-controller="Payment" asp-action="Create" method="post" class="d-flex gap-2" style="max-width: 500px;">
+        <input type="hidden" name="invoiceId" value="@Model.Id" />
+        <input type="number" name="amount" class="form-control" placeholder="Số tiền" step="1" min="1" required />
+        <input type="text" name="note" class="form-control" placeholder="Ghi chú (tùy chọn)" />
+        <button type="submit" class="btn btn-success">Thu tiền</button>
+    </form>
+}
+
+<a asp-action="ExportPdf" asp-route-id="@Model.Id" class="btn btn-outline-primary mb-3">📄 Xuất PDF</a>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (Model.Status == NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
+{
+    <div class="alert alert-secondary"><strong>Hóa đơn này đã bị hủy.</strong></div>
+}
+
+@* 🆕 Nút hủy — chỉ hiện khi chưa thu tiền và chưa bị hủy *@
+@if (Model.PaidAmount == 0 && Model.Status != NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
+{
+    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mt-2"
+          onsubmit="return confirm('Xác nhận HỦY hóa đơn này? Hành động này dùng khi tạo nhầm hóa đơn.');">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Hủy hóa đơn (tạo nhầm)</button>
+    </form>
+}
+<a asp-action="Index" class="btn btn-secondary">Quay lại</a>

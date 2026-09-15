@@ -1,0 +1,52 @@
+﻿@model List<NhaTroManagement.Models.Entities.Invoice>
+@{
+    ViewData["Title"] = "Danh sách hóa đơn";
+}
+
+<h3>Danh sách hóa đơn</h3>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<a asp-action="Preview" class="btn btn-primary mb-3">+ Tạo hóa đơn kỳ mới</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Kỳ</th>
+            <th>Phòng</th>
+            <th>Người thuê</th>
+            <th>Tổng tiền</th>
+            <th>Đã thu</th>
+            <th>Trạng thái</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var inv in Model)
+        {
+            <tr>
+                <td>@inv.Period</td>
+                <td>@inv.Contract?.Room?.RoomCode</td>
+                <td>@inv.Contract?.Tenant?.FullName</td>
+                <td>@inv.TotalAmount.ToString("N0")đ</td>
+                <td>@inv.PaidAmount.ToString("N0")đ</td>
+                <td>
+                    @{
+                        var (cls, label) = inv.Status switch
+                        {
+                            NhaTroManagement.Models.Entities.InvoiceStatus.DaThuDu => ("bg-success", "Đã thu đủ"),
+                            NhaTroManagement.Models.Entities.InvoiceStatus.ThuMotPhan => ("bg-warning text-dark", "Thu một phần"),
+                            NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled => ("bg-secondary", "Đã hủy"),
+                            _ => ("bg-danger", "Chưa thu")
+                        };
+                    }
+                    <span class="badge @cls">@label</span>
+                </td>
+                <td><a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-secondary">Chi tiết</a></td>
+            </tr>
+        }
+    </tbody>
+</table>

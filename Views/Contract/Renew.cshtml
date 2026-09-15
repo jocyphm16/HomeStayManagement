@@ -1,0 +1,29 @@
+﻿@model NhaTroManagement.Models.ViewModels.ContractRenewViewModel
+@{
+    ViewData["Title"] = "Gia hạn hợp đồng";
+}
+
+<h3>Gia hạn hợp đồng</h3>
+
+<div class="alert alert-info">
+    Gia hạn sẽ chỉ cập nhật ngày kết thúc mới. Tiền cọc và số dư tạm ứng hiện tại sẽ được <strong>giữ nguyên</strong>, không thay đổi.
+</div>
+
+<form asp-action="Renew" method="post" style="max-width: 500px;">
+    <input type="hidden" asp-for="ContractId" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="NewEndDate" class="form-label"></label>
+        <input asp-for="NewEndDate" class="form-control" />
+        <span asp-validation-for="NewEndDate" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="NewRentPrice" class="form-label"></label>
+        <input asp-for="NewRentPrice" class="form-control" placeholder="Bỏ trống nếu giữ nguyên giá cũ" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Xác nhận gia hạn</button>
+    <a asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-secondary">Hủy</a>
+</form>

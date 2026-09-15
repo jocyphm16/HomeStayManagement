@@ -1,0 +1,50 @@
+﻿@model List<NhaTroManagement.Models.Entities.Contract>
+@{
+    ViewData["Title"] = "Danh sách hợp đồng";
+}
+
+<h3>Danh sách hợp đồng</h3>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<a asp-action="Create" class="btn btn-primary mb-3">+ Tạo hợp đồng</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Phòng</th>
+            <th>Người thuê</th>
+            <th>Ngày bắt đầu</th>
+            <th>Giá thuê</th>
+            <th>Trạng thái</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>@c.Room?.RoomCode</td>
+                <td>@c.Tenant?.FullName</td>
+                <td>@c.StartDate.ToString("dd/MM/yyyy")</td>
+                <td>@c.RentPrice.ToString("N0") đ</td>
+                <td>
+                    @if (c.Status == NhaTroManagement.Models.Entities.ContractStatus.Active)
+                    {
+                        <span class="badge bg-success">Đang hiệu lực</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Đã kết thúc</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-secondary">Chi tiết</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

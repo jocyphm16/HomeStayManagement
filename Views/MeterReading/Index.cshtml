@@ -1,0 +1,180 @@
+﻿@model NhaTroManagement.Models.ViewModels.MeterReadingBatchViewModel
+@{
+    ViewData["Title"] = "Nhập chỉ số điện/nước";
+}
+
+<h3>Nhập chỉ số điện/nước hàng loạt</h3>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Errors"] is List<string> errors && errors.Any())
+{
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach (var err in errors)
+            {
+                <li>@err</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="mb-3" style="max-width: 250px; position: relative;">
+    <label class="form-label">Chọn kỳ</label>
+    <input type="text" id="periodDisplay" class="form-control" readonly
+           value="@Model.Period" style="cursor: pointer; background: white;" />
+
+    <div id="periodPicker" class="card shadow"
+         style="display:none; position:absolute; z-index:1000; width:280px;">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="prevYear">&laquo;</button>
+                <strong id="yearLabel"></strong>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="nextYear">&raquo;</button>
+            </div>
+            <div class="d-grid gap-1" style="grid-template-columns: repeat(3, 1fr); display: grid;">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-primary month-btn" data-month="@m.ToString("D2")">
+                        Tháng @m
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function() {
+            const display = document.getElementById('periodDisplay');
+            const picker = document.getElementById('periodPicker');
+            const yearLabel = document.getElementById('yearLabel');
+            const prevYearBtn = document.getElementById('prevYear');
+            const nextYearBtn = document.getElementById('nextYear');
+            const monthBtns = document.querySelectorAll('.month-btn');
+
+            let currentValue = display.value || new Date().toISOString().slice(0, 7);
+            let [selectedYear, selectedMonth] = currentValue.split('-');
+            let viewYear = parseInt(selectedYear);
+
+            function renderYear() {
+                yearLabel.textContent = viewYear;
+            }
+
+            function updateDisplay(year, month) {
+                const periodStr = `${year}-${month}`;
+                display.value = periodStr;
+                // Điều hướng lại trang với query string period=yyyy-MM
+                window.location.href = '@Url.Action("Index", "MeterReading")' + '?period=' + periodStr;
+            }
+
+            display.addEventListener('click', function() {
+                picker.style.display = picker.style.display === 'none' ? 'block' : 'none';
+            });
+
+            prevYearBtn.addEventListener('click', function() {
+                viewYear--;
+                renderYear();
+            });
+
+            nextYearBtn.addEventListener('click', function() {
+                viewYear++;
+                renderYear();
+            });
+
+            monthBtns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    updateDisplay(viewYear, btn.dataset.month);
+                });
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!picker.contains(e.target) && e.target !== display) {
+                    picker.style.display = 'none';
+                }
+            });
+
+            renderYear();
+        })();
+    </script>
+}
+
+@if (!Model.Rows.Any())
+{
+    <p class="text-muted">Không có phòng nào đang thuê để nhập chỉ số.</p>
+}
+else
+{
+    <form asp-action="Index" method="post">
+        <input type="hidden" asp-for="Period" />
+
+        <table class="table table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th>Phòng</th>
+                    <th>Người thuê</th>
+                    <th>Điện cũ</th>
+                    <th>Điện mới</th>
+                    <th>Nước cũ</th>
+                    <th>Nước mới</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Rows.Count; i++)
+                {
+                    var row = Model.Rows[i];
+                    <tr class="@(row.AlreadyRecorded ? "table-secondary" : "")">
+                        <td>
+                            @row.RoomCode
+                            <input type="hidden" asp-for="Rows[i].ContractId" />
+                            <input type="hidden" asp-for="Rows[i].AlreadyRecorded" />
+                        </td>
+                        <td>@row.TenantName</td>
+                        <td>
+                            @if (row.IsFirstReading && !row.AlreadyRecorded)
+                            {
+                                <input asp-for="Rows[i].ElectricityOld" class="form-control form-control-sm" />
+                                <small class="text-muted">Kỳ đầu — nhập tay</small>
+                            }
+                            else
+                            {
+                                <input type="hidden" asp-for="Rows[i].ElectricityOld" />
+                                @row.ElectricityOld
+                            }
+                        </td>
+                        <td>
+                            <input asp-for="Rows[i].ElectricityNew" class="form-control form-control-sm"
+                                   disabled="@row.AlreadyRecorded" />
+                        </td>
+                        <td>
+                            @if (row.IsFirstReading && !row.AlreadyRecorded)
+                            {
+                                <input asp-for="Rows[i].WaterOld" class="form-control form-control-sm" />
+                                <small class="text-muted">Kỳ đầu — nhập tay</small>
+                            }
+                            else
+                            {
+                                <input type="hidden" asp-for="Rows[i].WaterOld" />
+                                @row.WaterOld
+                            }
+                        </td>
+                        <td>
+                            <input asp-for="Rows[i].WaterNew" class="form-control form-control-sm"
+                                   disabled="@row.AlreadyRecorded" />
+                        </td>
+                    </tr>
+                    @if (row.AlreadyRecorded)
+                    {
+                        <tr><td colspan="6"><small class="text-muted">Phòng này đã có dữ liệu kỳ @Model.Period</small></td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <button type="submit" class="btn btn-primary">Lưu tất cả</button>
+    </form>
+}

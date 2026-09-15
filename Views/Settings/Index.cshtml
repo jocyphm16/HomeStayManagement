@@ -1,0 +1,75 @@
+﻿@model NhaTroManagement.Models.ViewModels.SystemSettingsViewModel
+@{
+    ViewData["Title"] = "Cấu hình hệ thống";
+    var banks = (Dictionary<string, string>)ViewBag.Banks;
+}
+
+<h3>Cấu hình đơn giá</h3>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<form asp-action="Index" method="post" style="max-width: 500px;">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="ElectricityUnitPrice" class="form-label"></label>
+        <input asp-for="ElectricityUnitPrice" class="form-control" />
+        <span asp-validation-for="ElectricityUnitPrice" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="WaterUnitPrice" class="form-label"></label>
+        <input asp-for="WaterUnitPrice" class="form-control" />
+        <span asp-validation-for="WaterUnitPrice" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="FixedServiceFee" class="form-label"></label>
+        <input asp-for="FixedServiceFee" class="form-control" />
+        <span asp-validation-for="FixedServiceFee" class="text-danger"></span>
+    </div>
+
+    <hr />
+    <h5>Thông tin chủ trọ (in trên hóa đơn)</h5>
+
+    <div class="mb-3">
+        <label asp-for="OwnerName" class="form-label"></label>
+        <input asp-for="OwnerName" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="OwnerPhone" class="form-label"></label>
+        <input asp-for="OwnerPhone" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="OwnerAddress" class="form-label"></label>
+        <input asp-for="OwnerAddress" class="form-control" />
+    </div>
+
+    <hr />
+    <h5>Thông tin nhận chuyển khoản (dùng để tạo QR)</h5>
+
+    <div class="mb-3">
+        <label asp-for="BankBin" class="form-label"></label>
+        <select asp-for="BankBin" class="form-select">
+            <option value="">-- Chọn ngân hàng --</option>
+            @foreach (var bank in banks)
+            {
+                <option value="@bank.Key">@bank.Value</option>
+            }
+        </select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="BankAccountNumber" class="form-label"></label>
+        <input asp-for="BankAccountNumber" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="BankAccountHolder" class="form-label"></label>
+        <input asp-for="BankAccountHolder" class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Lưu</button>
+</form>

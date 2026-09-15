@@ -1,0 +1,95 @@
+﻿@model NhaTroManagement.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h3>Tổng quan</h3>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-bg-success">
+            <div class="card-body">
+                <h6>Phòng trống</h6>
+                <h3>@Model.RoomsAvailable / @Model.TotalRooms</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-warning">
+            <div class="card-body">
+                <h6>Đang thuê</h6>
+                <h3>@Model.RoomsOccupied / @Model.TotalRooms</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-primary">
+            <div class="card-body">
+                <h6>Doanh thu tháng này</h6>
+                <h3>@Model.RevenueThisMonth.ToString("N0")đ</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-danger">
+            <div class="card-body">
+                <h6>Tổng công nợ</h6>
+                <h3>@Model.TotalOutstandingDebt.ToString("N0")đ</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.ExpiringContracts.Any())
+{
+    <div class="alert alert-warning">
+        <h5>⚠️ Hợp đồng sắp hết hạn — cần xác nhận gia hạn</h5>
+        <table class="table table-sm mb-0">
+            <thead><tr><th>Phòng</th><th>Người thuê</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Quyết định</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model.ExpiringContracts)
+                {
+                    var daysLeft = (c.EndDate!.Value - DateTime.Today).Days;
+                    <tr>
+                        <td>@c.Room?.RoomCode</td>
+                        <td>@c.Tenant?.FullName</td>
+                        <td>@c.EndDate.Value.ToString("dd/MM/yyyy")</td>
+                        <td>@daysLeft ngày</td>
+                        <td>
+                            @if (c.RenewalStatus == NhaTroManagement.Models.Entities.ContractRenewalStatus.NotRenewing)
+                            {
+                                <span class="badge bg-danger">Không gia hạn</span>
+                            }
+                            else
+                            {
+                                <a asp-controller="Contract" asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-dark">Xác nhận ngay</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.UnpaidInvoices.Any())
+{
+    <div class="card">
+        <div class="card-header">Hóa đơn chưa thu</div>
+        <div class="card-body p-0">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Kỳ</th><th>Phòng</th><th>Còn thiếu</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var inv in Model.UnpaidInvoices)
+                    {
+                        <tr>
+                            <td>@inv.Period</td>
+                            <td>@inv.Contract?.Room?.RoomCode</td>
+                            <td class="text-danger">@((inv.TotalAmount - inv.PaidAmount).ToString("N0"))đ</td>
+                            <td><a asp-controller="Invoice" asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-secondary">Xem</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

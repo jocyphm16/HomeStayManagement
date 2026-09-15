@@ -1,0 +1,49 @@
+﻿@model List<NhaTroManagement.Models.Entities.Room>
+@{
+    ViewData["Title"] = "Danh sách phòng";
+}
+
+<h3>Danh sách phòng</h3>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<a asp-action="Create" class="btn btn-primary mb-3">+ Thêm phòng</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Mã phòng</th>
+            <th>Diện tích (m²)</th>
+            <th>Giá thuê niêm yết</th>
+            <th>Trạng thái</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var room in Model)
+        {
+            <tr>
+                <td>@room.RoomCode</td>
+                <td>@room.Area</td>
+                <td>@room.BaseRent.ToString("N0") đ</td>
+                <td>
+                    @{
+                        var (badgeClass, label) = room.Status switch
+                        {
+                            NhaTroManagement.Models.Entities.RoomStatus.Trong => ("bg-success", "Trống"),
+                            NhaTroManagement.Models.Entities.RoomStatus.DangThue => ("bg-warning text-dark", "Đang thuê"),
+                            _ => ("bg-danger", "Đang sửa chữa")
+                        };
+                    }
+                    <span class="badge @badgeClass">@label</span>
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@room.Id" class="btn btn-sm btn-secondary">Sửa</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

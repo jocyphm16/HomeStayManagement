@@ -1,0 +1,30 @@
+﻿@model NhaTroManagement.Models.ViewModels.TenantViewModel
+@{
+    ViewData["Title"] = "Thêm người thuê";
+}
+
+<h3>Thêm người thuê mới</h3>
+
+<form asp-action="Create" method="post" style="max-width: 500px;">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control" />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Phone" class="form-label"></label>
+        <input asp-for="Phone" class="form-control" />
+        <span asp-validation-for="Phone" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="IdentityCardNumber" class="form-label"></label>
+        <input asp-for="IdentityCardNumber" class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Lưu</button>
+    <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+</form>

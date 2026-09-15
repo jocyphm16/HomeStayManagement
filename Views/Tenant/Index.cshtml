@@ -1,0 +1,37 @@
+﻿@model List<NhaTroManagement.Models.Entities.Tenant>
+@{
+    ViewData["Title"] = "Danh sách người thuê";
+}
+
+<h3>Danh sách người thuê</h3>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<a asp-action="Create" class="btn btn-primary mb-3">+ Thêm người thuê</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Họ tên</th>
+            <th>SĐT</th>
+            <th>CCCD/CMND</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var tenant in Model)
+        {
+            <tr>
+                <td>@tenant.FullName</td>
+                <td>@tenant.Phone</td>
+                <td>@tenant.IdentityCardNumber</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@tenant.Id" class="btn btn-sm btn-secondary">Sửa</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

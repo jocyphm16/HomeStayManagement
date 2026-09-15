@@ -1,0 +1,54 @@
+﻿@model NhaTroManagement.Models.Entities.Contract
+@{
+    ViewData["Title"] = "Chi tiết hợp đồng";
+}
+
+<h3>Chi tiết hợp đồng</h3>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<table class="table table-bordered" style="max-width: 600px;">
+    <tr><th>Phòng</th><td>@Model.Room?.RoomCode</td></tr>
+    <tr><th>Người thuê</th><td>@Model.Tenant?.FullName - @Model.Tenant?.Phone</td></tr>
+    <tr><th>Ngày bắt đầu</th><td>@Model.StartDate.ToString("dd/MM/yyyy")</td></tr>
+    <tr><th>Giá thuê</th><td>@Model.RentPrice.ToString("N0") đ</td></tr>
+    <tr><th>Tiền cọc</th><td>@Model.DepositAmount.ToString("N0") đ</td></tr>
+    <tr><th>Số dư tạm ứng còn lại</th><td>@Model.AdvanceBalance.ToString("N0") đ</td></tr>
+    <tr><th>Trạng thái</th><td>@Model.Status</td></tr>
+</table>
+
+@if (Model.Status == NhaTroManagement.Models.Entities.ContractStatus.Active)
+{
+    <div class="mb-2">
+        <span class="badge @(Model.RenewalStatus == NhaTroManagement.Models.Entities.ContractRenewalStatus.NotRenewing ? "bg-danger" : "bg-secondary")">
+            @(Model.RenewalStatus switch
+            {
+                NhaTroManagement.Models.Entities.ContractRenewalStatus.NotRenewing => "Đã xác nhận: KHÔNG gia hạn",
+                NhaTroManagement.Models.Entities.ContractRenewalStatus.Renewed => "Đã gia hạn",
+                _ => "Chưa có quyết định gia hạn"
+            })
+        </span>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a asp-action="Renew" asp-route-id="@Model.Id" class="btn btn-primary">Gia hạn hợp đồng</a>
+
+        @if (Model.RenewalStatus != NhaTroManagement.Models.Entities.ContractRenewalStatus.NotRenewing)
+        {
+            <form asp-action="ConfirmNotRenewing" asp-route-id="@Model.Id" method="post"
+                  onsubmit="return confirm('Xác nhận KHÔNG gia hạn hợp đồng này? Từ hóa đơn kỳ tiếp theo, tạm ứng sẽ tự động trừ vào tiền phòng.');">
+                <button type="submit" class="btn btn-warning">Xác nhận không gia hạn</button>
+            </form>
+        }
+
+        <form asp-action="Terminate" asp-route-id="@Model.Id" method="post"
+              onsubmit="return confirm('Xác nhận trả phòng? Hành động này không thể hoàn tác.');">
+            <button type="submit" class="btn btn-danger">Trả phòng</button>
+        </form>
+    </div>
+}
+
+<a asp-action="Index" class="btn btn-secondary mt-2">Quay lại</a>

@@ -8,6 +8,15 @@
     if (Model.RoomsAvailable > 0) counts.Add($"{Model.RoomsAvailable} phòng trống");
     if (Model.RoomsUnderRepair > 0) counts.Add($"{Model.RoomsUnderRepair} phòng đang sửa");
 
+    // "2026-12" thành "tháng 12/2026"
+    var periodLabel = Model.Period.Length == 7
+        ? $"tháng {Model.Period.Substring(5).TrimStart('0')}/{Model.Period.Substring(0, 4)}"
+        : Model.PeriodName;
+
+    // Việc gắn với một phòng thì hiện mã phòng dạng biển số nhỏ
+    var roomCodes = Model.Rooms.Select(r => r.RoomCode).ToHashSet();
+    var expiringRooms = Model.Rooms.Where(r => r.IsExpiring && r.DaysLeft >= 0).Select(r => r.RoomCode).ToHashSet();
+
     // CSS cần dấu chấm thập phân, trong khi ứng dụng hiển thị số kiểu Việt Nam
     string Percent(double value) => value.ToString("0.##", CultureInfo.InvariantCulture) + "%";
 }
@@ -15,9 +24,18 @@
     <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
 }
 
-<div class="page-head">
-    <h1 class="page-title">@(counts.Count > 0 ? string.Join(", ", counts) : "Tổng quan")</h1>
-    <span class="text-muted">@Model.Today.ToString("dddd, dd/MM/yyyy")</span>
+<div class="page-head dash-head">
+    <div>
+        <h1 class="page-title">Tổng quan</h1>
+        <p class="page-lead text-muted">Kỳ thu tiền @periodLabel</p>
+    </div>
+    @if (Model.Rooms.Count > 0)
+    {
+        <div class="toolbar">
+            <a class="btn btn-secondary" asp-controller="MeterReading" asp-action="Index" asp-route-period="@Model.Period">Ghi chỉ số</a>
+            <a class="btn btn-primary" asp-controller="Invoice" asp-action="Preview" asp-route-period="@Model.Period">Lập hóa đơn</a>
+        </div>
+    }
 </div>
 
 @if (Model.Rooms.Count == 0)
@@ -29,28 +47,43 @@
     return;
 }
 
-<ul class="room-wall" aria-label="Các phòng">
-    @foreach (var room in Model.Rooms)
-    {
-        <partial name="_RoomBay" model="room" />
-    }
-</ul>
+<section class="dash-block" aria-labelledby="day-phong">
+    <div class="dash-block-head">
+        <h2 class="section-title" id="day-phong">Dãy phòng</h2>
+        <span class="text-muted">@string.Join(", ", counts)</span>
+    </div>
+    <ul class="room-grid" aria-labelledby="day-phong">
+        @foreach (var room in Model.Rooms)
+        {
+            <partial name="_RoomBay" model="room" />
+        }
+    </ul>
+</section>
 
 <div class="dash-columns">
-    <section aria-labelledby="can-lam">
-        <h2 class="section-title" id="can-lam">Cần làm</h2>
+    <section class="dash-block" aria-labelledby="can-lam">
+        <div class="dash-block-head">
+            <h2 class="section-title" id="can-lam">Cần làm</h2>
+        </div>
         @if (Model.Tasks.Count == 0)
         {
-            <div class="empty"><p>Không có việc nào đang chờ.</p></div>
+            <div class="panel panel-pad"><p class="m-0 text-muted">Không có việc nào đang chờ.</p></div>
         }
         else
         {
-            <ul class="task-list">
+            <ul class="panel task-list">
                 @foreach (var task in Model.Tasks)
                 {
                     <li>
                         <a class="task @(task.IsLate ? "task-late" : null)" asp-controller="@task.Link.Controller" asp-action="@task.Link.Action" asp-route-id="@task.Link.Id" asp-route-period="@task.Link.Period">
-                            <span class="task-room">@task.RoomLabel</span>
+                            @if (roomCodes.Contains(task.RoomLabel))
+                            {
+                                <span class="task-plate"><span>@task.RoomLabel</span></span>
+                            }
+                            else
+                            {
+                                <span class="task-room">@task.RoomLabel</span>
+                            }
                             <span>
                                 <span class="task-title">@task.Title</span>
                                 <span class="task-note">@task.Note</span>
@@ -70,69 +103,94 @@
         }
     </section>
 
-    <div class="dash-side">
-        <section aria-labelledby="tien-thang">
+    <section class="dash-block" aria-labelledby="tien-thang">
+        <div class="dash-block-head">
             <h2 class="section-title" id="tien-thang">Tiền @Model.PeriodName</h2>
+        </div>
+        <div class="panel panel-pad money">
             @if (Model.BilledThisPeriod > 0)
             {
                 var ratio = (double)(Model.CollectedThisPeriod / Model.BilledThisPeriod) * 100;
-                <div class="money-bar" role="img" aria-label="Đã thu @Money(Model.CollectedThisPeriod) trên @Money(Model.BilledThisPeriod)"><span style="width: @Percent(ratio)"></span></div>
+                var remaining = Math.Max(0, Model.BilledThisPeriod - Model.CollectedThisPeriod);
+                <p class="money-label">Đã thu trên số đã lập hóa đơn</p>
+                <p class="money-figure num"><strong>@Money(Model.CollectedThisPeriod)</strong> <span>/ @Money(Model.BilledThisPeriod)</span></p>
+                <div class="money-bar" role="img" aria-label="Đã thu @Money(Model.CollectedThisPeriod) trên @Money(Model.BilledThisPeriod)"><span style="width: @Percent(Math.Min(ratio, 100))"></span></div>
                 <div class="money-row num">
-                    <span>Đã thu <strong>@Money(Model.CollectedThisPeriod)</strong></span>
-                    <span>Đã lập hóa đơn <strong>@Money(Model.BilledThisPeriod)</strong></span>
+                    <span class="money-paid">Đã thu @ratio.ToString("0")%</span>
+                    <span class="@(remaining > 0 ? "money-due" : null)">Còn @Money(remaining)</span>
                 </div>
             }
             else
             {
-                <p class="text-muted mt-2 mb-0">Chưa lập hóa đơn nào cho @Model.PeriodName.</p>
+                <p class="m-0 text-muted">Chưa lập hóa đơn nào cho @Model.PeriodName.</p>
             }
             <div class="money-row money-total num @(Model.TotalOutstandingDebt > 0 ? "has-debt" : null)">
                 <a asp-controller="Debt" asp-action="Index">@(Model.DebtIncludesOlderPeriods ? "Tổng công nợ, tính cả các tháng trước" : "Tổng công nợ")</a>
                 <strong>@Money(Model.TotalOutstandingDebt)</strong>
             </div>
-        </section>
+        </div>
+    </section>
+</div>
 
-        @if (Model.Timeline is { } timeline)
-        {
-            <section aria-labelledby="thoi-han">
-                <h2 class="section-title" id="thoi-han">Thời hạn hợp đồng</h2>
-                <ul class="terms">
-                    @foreach (var term in timeline.Terms)
-                    {
-                        var description = term.IsOpenEnded ? "không thời hạn"
-                            : term.IsOverdue ? $"đã hết hạn {term.EndDate:dd/MM/yyyy}"
-                            : $"đến {term.EndDate:dd/MM/yyyy}";
-                        <li>
-                            <a asp-controller="Contract" asp-action="Details" asp-route-id="@term.ContractId" aria-label="@term.RoomCode, @description">@term.RoomCode</a>
-                            <div class="term-track" title="@term.RoomCode, @description">
-                                <span class="@(term.IsOpenEnded ? "term-open" : "term-run")" style="left: @Percent(term.Start); width: @Percent(term.End - term.Start)"></span>
-                                @if (term.IsOverdue)
-                                {
-                                    <span class="term-over" style="left: @Percent(term.End); width: @Percent(timeline.TodayAt - term.End)"></span>
-                                }
-                                <span class="term-today" style="left: @Percent(timeline.TodayAt)"></span>
-                            </div>
-                        </li>
-                    }
+@if (Model.Timeline is { } timeline)
+{
+    var anySoon = timeline.Terms.Any(t => !t.IsOverdue && expiringRooms.Contains(t.RoomCode));
+    var anyOver = timeline.Terms.Any(t => t.IsOverdue);
+    <section class="dash-block" aria-labelledby="thoi-han">
+        <div class="dash-block-head">
+            <h2 class="section-title" id="thoi-han">Thời hạn hợp đồng</h2>
+        </div>
+        <div class="panel panel-pad">
+            <ul class="terms">
+                @foreach (var term in timeline.Terms)
+                {
+                    var description = term.IsOpenEnded ? "không thời hạn"
+                        : term.IsOverdue ? $"đã hết hạn {term.EndDate:dd/MM/yyyy}"
+                        : $"đến {term.EndDate:dd/MM/yyyy}";
+                    var runClass = term.IsOpenEnded ? "term-open"
+                        : !term.IsOverdue && expiringRooms.Contains(term.RoomCode) ? "term-soon"
+                        : "term-run";
                     <li>
-                        <div class="term-axis" aria-hidden="true">
-                            @if (timeline.TodayAt > 22)
+                        <a asp-controller="Contract" asp-action="Details" asp-route-id="@term.ContractId" aria-label="@term.RoomCode, @description">@term.RoomCode</a>
+                        <div class="term-track" title="@term.RoomCode, @description">
+                            <span class="@runClass" style="left: @Percent(term.Start); width: @Percent(term.End - term.Start)"></span>
+                            @if (term.IsOverdue)
                             {
-                                <span>@timeline.From.ToString("MM/yyyy")</span>
+                                <span class="term-over" style="left: @Percent(term.End); width: @Percent(timeline.TodayAt - term.End)"></span>
                             }
-                            <span class="is-today" style="left: @Percent(Math.Clamp(timeline.TodayAt, 9, 91))">hôm nay</span>
-                            @if (timeline.TodayAt < 78)
-                            {
-                                <span class="is-end">@timeline.To.ToString("MM/yyyy")</span>
-                            }
+                            <span class="term-today" style="left: @Percent(timeline.TodayAt)"></span>
                         </div>
                     </li>
-                </ul>
-                @if (timeline.HiddenCount > 0)
-                {
-                    <p class="mt-1 mb-0"><a class="d-inline-block py-1" asp-controller="Contract" asp-action="Index">Xem thêm @timeline.HiddenCount hợp đồng</a></p>
                 }
-            </section>
-        }
-    </div>
-</div>
+                <li>
+                    <div class="term-axis" aria-hidden="true">
+                        @if (timeline.TodayAt > 22)
+                        {
+                            <span>@timeline.From.ToString("MM/yyyy")</span>
+                        }
+                        <span class="is-today" style="left: @Percent(Math.Clamp(timeline.TodayAt, 9, 91))">hôm nay</span>
+                        @if (timeline.TodayAt < 78)
+                        {
+                            <span class="is-end">@timeline.To.ToString("MM/yyyy")</span>
+                        }
+                    </div>
+                </li>
+            </ul>
+            <p class="term-legend">
+                Vạch đen là hôm nay.
+                @if (anySoon)
+                {
+                    <span><span class="term-key term-soon" aria-hidden="true"></span>Vàng: hết hạn trong @ExpiryWarningDays ngày tới.</span>
+                }
+                @if (anyOver)
+                {
+                    <span><span class="term-key term-over" aria-hidden="true"></span>Đỏ: đã quá hạn.</span>
+                }
+            </p>
+            @if (timeline.HiddenCount > 0)
+            {
+                <p class="mt-1 mb-0"><a class="d-inline-block py-1" asp-controller="Contract" asp-action="Index">Xem thêm @timeline.HiddenCount hợp đồng</a></p>
+            }
+        </div>
+    </section>
+}

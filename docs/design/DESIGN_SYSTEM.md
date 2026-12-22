@@ -1,6 +1,11 @@
-# Design System: Biển số phòng
+# Design System: Biển số phòng 2.0
 
-Hướng B, chốt ngày 22/12/2026 (CR-07). Xem mọi thành phần bằng cách mở tệp `thanh-phan.html` cùng thư mục trong trình duyệt; trang đó dùng đúng các tệp CSS của ứng dụng.
+| Bản | Ngày | Nội dung |
+|---|---|---|
+| 1 | 22/12/2026 (CR-07) | Hướng B "Biển số phòng": phông Barlow, không biểu tượng, menu phẳng |
+| 2 | 22/12/2026 (CR-11) | Hướng 2 "Biển số phòng 2.0": giữ nguyên màu; đổi phông sang Be Vietnam Pro; thêm logo, biểu tượng Lucide, menu chia nhóm, thanh trên; bo góc mềm hơn; Tổng quan dạng thẻ phòng |
+
+Xem mọi thành phần bằng cách mở tệp `thanh-phan.html` cùng thư mục trong trình duyệt; trang đó dùng đúng các tệp CSS của ứng dụng. Lý do chọn hướng: `DESIGN_DIRECTION.md`. Nhận diện: `BRAND_GUIDELINES.md`. Thành phần mới của bản 2: `COMPONENT_LIBRARY.md`.
 
 ## 1. Nguyên tắc
 
@@ -23,7 +28,7 @@ Dấu hiệu riêng là **biển số nhà men xanh, viền trắng, chữ số 
 
 - Chỉ dùng biển cho mã phòng. Không dùng làm nút, nhãn hay khung trang trí.
 - Biển cỡ lớn chỉ xuất hiện ở trang lấy phòng làm chính: Tổng quan, Phòng, hồ sơ phòng. Trong bảng dữ liệu, mã phòng là chữ đậm màu men xanh.
-- Tên ứng dụng tạm để "Quản lý nhà trọ". Chưa có tên thương hiệu và logo.
+- Tên ứng dụng là "Quản lý nhà trọ". Logo là một tấm biển số men xanh có mái nhà bên trong, xem `BRAND_GUIDELINES.md`.
 
 ## 3. Màu
 
@@ -42,24 +47,27 @@ Khai báo trong `wwwroot/css/tokens.css`. Không viết mã màu trực tiếp �
 | `--control-border` | #63717F | Viền ô nhập, viền nút phụ | So với nền trắng: 5,0 |
 | `--danger` | #B3261E | Trễ hạn, nợ, lỗi, thao tác không quay lại được | Trên nền trang: 5,8 |
 | `--attention` | #F2C230 | Sắp tới hạn. Chữ trên nền này luôn là `--ink` | 9,8 |
-| `--success` | #1C6B45 | Viền thông báo thành công | |
+| `--success` | #1C6B45 | Viền thông báo thành công, chữ "đã trả đủ", phần đã thu trên thanh tiền | Trên nền trắng: 6,5 |
 
 - Đỏ dành cho việc **đã trễ hoặc sai**. Việc sắp tới dùng vàng. Bình thường thì không tô màu.
 - Không dùng dải màu chuyển.
 
 ## 4. Chữ
 
-- **Barlow** cho toàn bộ giao diện, ba độ đậm: 400, 600, 700.
-- **Barlow Semi Condensed 700** chỉ cho biển số.
-- Phông có đủ dấu tiếng Việt, giấy phép mở OFL, đặt sẵn tại `wwwroot/fonts/barlow`, không tải từ bên ngoài.
+- **Be Vietnam Pro** cho toàn bộ giao diện, ba độ đậm: 400, 600, 700. Phông do người Việt thiết kế, dấu tiếng Việt chuẩn. Đặt tại `wwwroot/fonts/be-vietnam-pro`, chỉ bộ chữ latin và vietnamese, giấy phép OFL.
+- **Barlow Semi Condensed 700** chỉ cho biển số và mã phòng trên dòng thời gian, đặt tại `wwwroot/fonts/barlow`.
+- Không tải phông từ bên ngoài. Hai tệp chữ thường (latin và vietnamese, 400) được tải trước bằng `<link rel="preload">`.
+- Các tệp `barlow-latin-*` và `barlow-vietnamese-*` (400, 600, 700) không còn dùng, có thể xóa khi tiện.
 
 | Biến | Cỡ | Dùng cho |
 |---|---|---|
-| `--text-2xl` | 30 (điện thoại 25) | Tiêu đề trang, mỗi trang một cái |
-| `--text-xl` | 21 | Tiêu đề khu vực, tiêu đề hộp thoại |
-| `--text-lg` | 18 | Tên người, tên ứng dụng |
-| `--text-base` | 16 | Nội dung, ô nhập, nút |
-| `--text-sm` | 14 | Chỉ cho mốc thời gian trên trục |
+| `--text-2xl` | 28 (điện thoại 24) | Tiêu đề trang, mỗi trang một cái |
+| `--text-money` | 26 | Số tiền nổi bật |
+| `--text-xl` | 20 | Tiêu đề khu vực, tiêu đề hộp thoại |
+| `--text-lg` | 17 | Tên người, tên ứng dụng trên thanh trên điện thoại |
+| `--text-base` | 15 | Nội dung, ô nhập, nút. Be Vietnam Pro to mặt chữ hơn Barlow nên 15 đọc như 16 cũ |
+| `--text-sm` | 14 | Ghi chú dưới dòng, bảng nhiều cột tiền (`table-wide`) |
+| `--text-xs` | 13 | Tên nhóm menu, chữ trên thanh dưới, mốc trên trục |
 
 - Cột số tiền dùng class `num` để chữ số rộng bằng nhau, và căn phải bằng `is-money`.
 - Không viết hoa toàn bộ nhãn.
@@ -67,14 +75,17 @@ Khai báo trong `wwwroot/css/tokens.css`. Không viết mã màu trực tiếp �
 ## 5. Khoảng cách, góc, viền, bóng
 
 - **Khoảng cách** theo bội số của 4: `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, `--space-7` 48.
-- **Bo góc** `--radius` 4px cho nút, ô nhập, biển số. Bảng, dãy phòng, nhãn, thông báo để góc vuông.
-- **Viền** mảnh `--border` để ngăn dòng. Nét đậm `--ink` chỉ ở mép trên của vùng chính và dưới tiêu đề cột.
-- **Bóng** chỉ cho lớp nổi lên trên trang: hộp thoại, bảng trượt.
-- Các khu vực ngăn nhau bằng khoảng trống và đường kẻ, không bọc từng khu vực vào khung.
+- **Bo góc** `--radius` 8px cho nút, ô nhập, biển số, mục menu. `--radius-panel` 12px cho khối nội dung trên nền trang (thẻ phòng, danh sách việc, khối tiền). `--radius-tag` 4px cho nhãn. Bảng, thông báo của các trang chưa làm lại vẫn để góc vuông cho tới giai đoạn 6.
+- **Viền** mảnh `--border` để ngăn dòng. Nét đậm `--ink` chỉ dưới tiêu đề cột và trên dòng cộng.
+- **Bóng** chỉ cho lớp nổi lên trên trang: hộp thoại, bảng trượt. Thẻ và khối không có bóng, chỉ có viền mảnh.
+- Khối `panel` chỉ dùng khi nội dung cần tách khỏi nền (danh sách, số tiền, dòng thời gian). Không lồng khối trong khối.
 
 ## 6. Biểu tượng
 
-Ứng dụng dùng chữ, không dùng biểu tượng trang trí và không dùng emoji. Chỉ được thêm biểu tượng khi nó là một thao tác quen thuộc và đứng ở chỗ chật: đóng (x), mũi tên mở danh sách, kính lúp trong ô tìm kiếm. Nút chỉ có biểu tượng phải có `aria-label`.
+- Một bộ duy nhất: **Lucide**, nét 2px, khung 24, tô bằng `currentColor`. Giấy phép ISC (riêng `log-out` là MIT từ Feather), toàn văn ở `docs/design/licenses/lucide-LICENSE.txt`.
+- Các hình được chép sẵn vào `Views/Shared/_Icons.cshtml` và vẽ một lần ở đầu trang. Dùng: `<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-house"></use></svg>`. Không cần JavaScript, không tải thêm tệp.
+- Chỉ dùng biểu tượng đi kèm chữ: menu, thanh dưới, tài khoản, đăng xuất. Không dùng biểu tượng trang trí trong nội dung, không dùng emoji. Nút chỉ có biểu tượng phải có `aria-label`.
+- Cần hình mới thì lấy từ Lucide, thêm một `<symbol id="i-tên">` vào `_Icons.cshtml` và ghi tên vào `COMPONENT_LIBRARY.md`.
 
 ## 7. Thành phần
 
@@ -146,11 +157,12 @@ Dòng `tr.is-cancelled` vẫn hiện để đối chiếu: chữ nhạt, số ti
 
 Dùng trước thao tác không quay lại được. Không viết JavaScript riêng: form khai báo `data-confirm` (câu hỏi), `data-confirm-text` (hậu quả, kèm số tiền nếu có), `data-confirm-button` (động từ). Tiêu đề là câu hỏi có tên đối tượng: "Trả phòng P102?". Nút bên phải lặp lại đúng động từ.
 
-### Menu bên trái và thanh dưới
+### Menu bên trái, thanh trên và thanh dưới
 
-- Từ 992px trở lên: menu trái rộng 212px, đứng yên khi cuộn.
-- Dưới 992px: thanh dưới gồm Tổng quan, Điện nước, Hóa đơn và Mục khác. Ba mục đầu là việc làm hằng tháng khi đi lại giữa các phòng.
-- Thứ tự và tên mục sửa ở một chỗ duy nhất: đầu tệp `Views/Shared/_Layout.cshtml`.
+- Từ 992px trở lên: menu trái rộng 220px, nền `--enamel-soft`, đứng yên khi cuộn. Logo ở đầu, sau đó 4 nhóm: Tổng quan; Cho thuê (Phòng, Khách thuê, Hợp đồng, Sửa chữa); Thu tiền hằng tháng (Điện nước, Hóa đơn, Công nợ); Thiết lập (Dịch vụ, Cấu hình, Tài khoản). Mỗi mục có biểu tượng.
+- Thanh trên cao 60px, chỉ có thứ có thật: ngày hôm nay, tên tài khoản (mở trang Tài khoản), nút Đăng xuất.
+- Dưới 992px: thanh trên có logo và ngày; thanh dưới gồm Tổng quan, Điện nước, Hóa đơn và Mục khác, có biểu tượng trên chữ. Đăng xuất nằm trong Mục khác.
+- Thứ tự, nhóm, tên và biểu tượng của mục sửa ở một chỗ duy nhất: đầu tệp `Views/Shared/_Layout.cshtml`.
 
 ### Đầu trang và đường dẫn
 
@@ -169,15 +181,15 @@ Trang dựng sẵn trên máy chủ nên không cần khung giả. Khi gửi for
 
 | Bề rộng | Khung | Tổng quan |
 |---|---|---|
-| Từ 992px | Menu trái | Dãy phòng nhiều cột; bên dưới hai cột |
-| 576 đến 991px | Thanh dưới | Dãy phòng 3 đến 4 cột; bên dưới một cột |
-| Dưới 576px | Thanh dưới | Mỗi phòng một dòng, phòng trễ lên trước |
+| Từ 992px | Menu trái, thanh trên | Thẻ phòng rộng tối thiểu 220px (4 thẻ một hàng ở màn 1280); Cần làm và Tiền tháng cạnh nhau từ 1100px |
+| 576 đến 991px | Thanh trên, thanh dưới | Thẻ phòng 3 cột; bên dưới một cột |
+| Dưới 576px | Thanh trên, thanh dưới | Mỗi phòng một dòng (biển nhỏ bên trái), phòng trễ lên trước |
 
-Nội dung rộng tối đa 1240px, căn trái.
+Nội dung rộng tối đa 1240px, căn trái. Lề trang 28px, từ 1440px là 36px. Dưới 1100px ô bảng bớt lề ngang còn 12px để bảng vừa khung.
 
 ## 9. Trợ năng
 
-- Chữ có tương phản từ 4,5:1 trở lên. Đã đo trên 10 trang, thấp nhất là 5,8.
+- Chữ có tương phản từ 4,5:1 trở lên. Bản 2 đo thêm các cặp mới: tên nhóm menu 5,9; chữ trên thanh dưới 7,1; nhãn vàng 9,8; nhãn đỏ 6,5.
 - Mọi thao tác dùng được bằng bàn phím, vòng focus màu đen dày 3px. Phím Tab đầu tiên cho phép nhảy qua menu.
 - Vùng bấm tối thiểu 44px, trừ liên kết nằm trong câu và nút trong bảng.
 - Người dùng bật giảm chuyển động thì vòng quay đứng yên.
@@ -195,7 +207,9 @@ Nội dung rộng tối đa 1240px, căn trái.
 |---|---|
 | `wwwroot/css/tokens.css` | Biến thiết kế, khai báo phông |
 | `wwwroot/css/components.css` | Nút, ô nhập, bảng, nhãn, thông báo, hộp thoại, biển số |
-| `wwwroot/css/layout.css` | Menu, thanh dưới, đầu trang |
+| `wwwroot/css/layout.css` | Menu, thanh trên, thanh dưới, đầu trang |
+| `Views/Shared/_Icons.cshtml` | Logo và bộ biểu tượng Lucide |
+| `wwwroot/favicon.ico`, `favicon.svg`, `apple-touch-icon.png` | Biểu tượng trên tab trình duyệt và màn hình điện thoại |
 | `wwwroot/css/dashboard.css` | Riêng trang Tổng quan |
 | `wwwroot/css/billing.css` | Riêng nhóm Hóa đơn và Điện nước |
 | `wwwroot/js/site.js` | Hộp hỏi lại, khóa nút khi gửi form, ô tìm kiếm trong bảng |
@@ -210,3 +224,4 @@ Trang mới dùng thành phần có sẵn trước. Chỉ tạo tệp CSS riêng
 - Lọc theo cơ sở, tầng, loại phòng cần dữ liệu của Đợt 6.
 - Trên khoảng 20 phòng, dãy phòng nên có chế độ thu gọn và nhóm theo tầng.
 - Chưa có giao diện nền tối.
+- Các trang ngoài Tổng quan mới nhận khung, phông, bo góc mới; bố cục bên trong làm lại ở giai đoạn 6 (xem `FRONTEND_IMPLEMENTATION_PROGRESS.md`).

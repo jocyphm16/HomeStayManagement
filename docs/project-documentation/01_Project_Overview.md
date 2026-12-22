@@ -5,7 +5,7 @@
 | Mục đích | Giới thiệu hệ thống, mục tiêu, người dùng, phạm vi đã làm và chưa làm, công nghệ thực tế |
 | Đối tượng đọc | Mọi người mới tiếp cận dự án: chủ dự án, BA, lập trình viên, người nghiệm thu |
 | Phạm vi | Toàn bộ hệ thống NhaTroManagement ở trạng thái mã nguồn ngày 22/12/2026 |
-| Phiên bản tài liệu | 1.1 (cập nhật theo CR-09) |
+| Phiên bản tài liệu | 1.2 (cập nhật theo CR-11) |
 | Ngày cập nhật | 22/12/2026 |
 | Căn cứ | Mã nguồn nhánh `main` commit `7f225d6` (kho `jocyphm16/HomeStayManagement`); bộ tài liệu BA trong `docs/business-analysis` |
 
@@ -106,7 +106,9 @@ Phiên bản lấy từ `NhaTroManagement.csproj`, `Dockerfile` và tệp thư v
 | jQuery Validation, Unobtrusive | 1.21.0, 4.0.0 | Kiểm tra form phía trình duyệt | `Views/Shared/_ValidationScriptsPartial.cshtml` |
 | CSS riêng (Design System) | | Màu, chữ, thành phần | `wwwroot/css/tokens.css`, `components.css`, `layout.css`, `dashboard.css`, `billing.css` |
 | JavaScript riêng | | Hộp hỏi lại, lọc bảng, định dạng tiền | `wwwroot/js/site.js` và script trong từng View |
-| Phông Barlow | Kèm giấy phép OFL | Chữ hiển thị | `wwwroot/fonts/barlow` |
+| Phông Be Vietnam Pro | Kèm giấy phép OFL | Chữ hiển thị (từ CR-11) | `wwwroot/fonts/be-vietnam-pro` |
+| Phông Barlow Semi Condensed | Kèm giấy phép OFL | Chữ trên biển số phòng | `wwwroot/fonts/barlow` |
+| Biểu tượng Lucide | 1.95.0, giấy phép ISC | Biểu tượng menu, tài khoản, đăng xuất | `Views/Shared/_Icons.cshtml`, `docs/design/ASSET_CREDITS.md` |
 | Docker | | Đóng gói để chạy trên Render | `Dockerfile`, `.dockerignore` |
 | Render, Neon | Gói Free | Nơi chạy web và database | `docs/HUONG_DAN_DEPLOY.md` |
 

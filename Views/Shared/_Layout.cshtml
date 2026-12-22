@@ -3,21 +3,32 @@
     var showMenu = User.Identity?.IsAuthenticated == true && ViewData["Plain"] is not true;
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
 
-    // Tên hiển thị và controller. Bốn mục đầu của thanh dưới lấy theo InBottomBar.
-    var menu = new (string Label, string Controller, bool InBottomBar)[]
+    // Menu chia nhóm theo việc của chủ trọ. Icon là tên hình trong _Icons.cshtml (bỏ tiền tố "i-").
+    // Các mục có InBottomBar hiện trên thanh dưới của điện thoại, còn lại nằm trong "Mục khác".
+    var groups = new (string? Title, (string Label, string Controller, string Icon, bool InBottomBar)[] Items)[]
     {
-        ("Tổng quan", "Dashboard", true),
-        ("Phòng", "Room", false),
-        ("Khách thuê", "Tenant", false),
-        ("Hợp đồng", "Contract", false),
-        ("Điện nước", "MeterReading", true),
-        ("Hóa đơn", "Invoice", true),
-        ("Công nợ", "Debt", false),
-        ("Dịch vụ", "Service", false),
-        ("Sửa chữa", "Repair", false),
-        ("Cấu hình", "Settings", false),
-        ("Tài khoản", "Account", false)
+        (null, new[] { ("Tổng quan", "Dashboard", "house", true) }),
+        ("Cho thuê", new[]
+        {
+            ("Phòng", "Room", "door-open", false),
+            ("Khách thuê", "Tenant", "users", false),
+            ("Hợp đồng", "Contract", "file-text", false),
+            ("Sửa chữa", "Repair", "wrench", false)
+        }),
+        ("Thu tiền hằng tháng", new[]
+        {
+            ("Điện nước", "MeterReading", "zap", true),
+            ("Hóa đơn", "Invoice", "receipt", true),
+            ("Công nợ", "Debt", "wallet", false)
+        }),
+        ("Thiết lập", new[]
+        {
+            ("Dịch vụ", "Service", "plug", false),
+            ("Cấu hình", "Settings", "sliders", false),
+            ("Tài khoản", "Account", "user", false)
+        })
     };
+    var menu = groups.SelectMany(g => g.Items).ToArray();
     var isInMoreMenu = menu.Any(m => !m.InBottomBar && m.Controller == currentController);
 }
 <!DOCTYPE html>
@@ -27,6 +38,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#12479b" />
     <title>@ViewData["Title"] - Quản lý nhà trọ</title>
+    <link rel="icon" href="~/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
+    <link rel="preload" href="~/fonts/be-vietnam-pro/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/fonts/be-vietnam-pro/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
@@ -36,36 +52,80 @@
 @if (showMenu)
 {
     <body>
+        <partial name="_Icons" />
         <a class="skip-link" href="#noi-dung">Đến nội dung chính</a>
         <div class="app">
             <aside class="sidebar">
-                <a class="brand" asp-controller="Dashboard" asp-action="Index">Quản lý nhà trọ</a>
-                <nav aria-label="Menu chính">
-                    <ul class="nav-list">
-                        @foreach (var item in menu)
-                        {
-                            <li><a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">@item.Label</a></li>
-                        }
-                    </ul>
+                <a class="brand" asp-controller="Dashboard" asp-action="Index">
+                    <svg class="logo" aria-hidden="true" focusable="false"><use href="#logo"></use></svg>
+                    <span>Quản lý nhà trọ</span>
+                </a>
+                <nav class="nav-groups" aria-label="Menu chính">
+                    @for (var g = 0; g < groups.Length; g++)
+                    {
+                        var group = groups[g];
+                        <div class="nav-group">
+                            @if (group.Title != null)
+                            {
+                                <p class="nav-group-title" id="nhom-menu-@g">@group.Title</p>
+                            }
+                            <ul class="nav-list" aria-labelledby="@(group.Title != null ? $"nhom-menu-{g}" : null)">
+                                @foreach (var item in group.Items)
+                                {
+                                    <li>
+                                        <a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">
+                                            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-@item.Icon"></use></svg>
+                                            <span>@item.Label</span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
                 </nav>
-                <form class="logout" asp-controller="Account" asp-action="Logout" method="post">
-                    <button type="submit">Đăng xuất</button>
-                </form>
             </aside>
 
-            <main class="page" id="noi-dung" tabindex="-1">
-                <div class="page-inner">
-                    @RenderBody()
-                </div>
-            </main>
+            <div class="main-col">
+                <header class="topbar">
+                    <a class="topbar-brand" asp-controller="Dashboard" asp-action="Index">
+                        <svg class="logo" aria-hidden="true" focusable="false"><use href="#logo"></use></svg>
+                        <span>Quản lý nhà trọ</span>
+                    </a>
+                    <span class="topbar-date">@DateTime.Today.ToString("dddd, dd/MM/yyyy")</span>
+                    <div class="topbar-account">
+                        <a class="topbar-user" asp-controller="Account" asp-action="Index">
+                            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
+                            <span>@User.Identity?.Name</span>
+                        </a>
+                        <form class="logout" asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit">
+                                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-log-out"></use></svg>
+                                <span>Đăng xuất</span>
+                            </button>
+                        </form>
+                    </div>
+                </header>
+
+                <main class="page" id="noi-dung" tabindex="-1">
+                    <div class="page-inner">
+                        @RenderBody()
+                    </div>
+                </main>
+            </div>
         </div>
 
         <nav class="bottom-nav" aria-label="Menu nhanh">
             @foreach (var item in menu.Where(m => m.InBottomBar))
             {
-                <a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">@item.Label</a>
+                <a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-@item.Icon"></use></svg>
+                    <span>@item.Label</span>
+                </a>
             }
-            <button type="button" class="@(isInMoreMenu ? "is-current" : null)" data-bs-toggle="offcanvas" data-bs-target="#menu-khac" aria-controls="menu-khac">Mục khác</button>
+            <button type="button" class="@(isInMoreMenu ? "is-current" : null)" data-bs-toggle="offcanvas" data-bs-target="#menu-khac" aria-controls="menu-khac">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg>
+                <span>Mục khác</span>
+            </button>
         </nav>
         <div class="offcanvas offcanvas-bottom more-menu" id="menu-khac" tabindex="-1" aria-labelledby="menu-khac-ten">
             <div class="offcanvas-header">
@@ -76,11 +136,19 @@
                 <ul class="nav-list">
                     @foreach (var item in menu.Where(m => !m.InBottomBar))
                     {
-                        <li><a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">@item.Label</a></li>
+                        <li>
+                            <a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">
+                                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-@item.Icon"></use></svg>
+                                <span>@item.Label</span>
+                            </a>
+                        </li>
                     }
                 </ul>
                 <form class="logout" asp-controller="Account" asp-action="Logout" method="post">
-                    <button type="submit">Đăng xuất</button>
+                    <button type="submit">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-log-out"></use></svg>
+                        <span>Đăng xuất</span>
+                    </button>
                 </form>
             </div>
         </div>

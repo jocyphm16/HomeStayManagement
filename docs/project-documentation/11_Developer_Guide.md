@@ -148,7 +148,8 @@ Thao tác nguy hiểm, cần sao lưu và cân nhắc kỹ:
 
 ## 11.6. Thay đổi giao diện
 
-- Theo `docs/design/DESIGN_SYSTEM.md` ("Biển số phòng"): màu, chữ Barlow, khoảng cách lấy từ biến trong `wwwroot/css/tokens.css` (ví dụ `--enamel`, `--ink`, `--danger`), không viết mã màu trực tiếp.
+- Theo `docs/design/DESIGN_SYSTEM.md` ("Biển số phòng 2.0", bản 2 từ CR-11): màu, chữ Be Vietnam Pro, khoảng cách, bo góc lấy từ biến trong `wwwroot/css/tokens.css` (ví dụ `--enamel`, `--ink`, `--danger`, `--radius-panel`), không viết mã màu trực tiếp.
+- Biểu tượng: thêm `<symbol>` lấy từ Lucide vào `Views/Shared/_Icons.cshtml`, gọi bằng `<svg class="icon"><use href="#i-tên"></use></svg>`. Thêm mục menu: sửa danh sách nhóm ở đầu `_Layout.cshtml`. Kiến trúc frontend và các bước kiểm tra: `docs/design/FRONTEND_ARCHITECTURE.md`.
 - Thành phần có sẵn trong `components.css`: nút, ô nhập, bảng, nhãn trạng thái, thông báo, danh sách tên–giá trị, thẻ chọn, thao tác ít dùng, dòng đã hủy, hộp hỏi lại.
 - Bảng nhiều cột thêm `table-stack` để thành dạng thẻ trên điện thoại; bảng rộng bọc `table-scroll`.
 - Form làm việc không quay lại được: khai báo `data-confirm` (câu hỏi), `data-confirm-text` (hậu quả), `data-confirm-button` (chữ trên nút); `site.js` hiện hộp hỏi lại.

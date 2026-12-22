@@ -5,7 +5,7 @@
 | Mục đích | Mô tả kiến trúc thực tế, cấu trúc thư mục, luồng xử lý của các nghiệp vụ chính và đánh giá kiến trúc |
 | Đối tượng đọc | Lập trình viên tiếp quản, người bảo trì |
 | Phạm vi | Ứng dụng web `NhaTroManagement` ở commit `7f225d6` |
-| Phiên bản tài liệu | 1.1 (cập nhật theo CR-09) |
+| Phiên bản tài liệu | 1.2 (cập nhật theo CR-11) |
 | Ngày cập nhật | 22/12/2026 |
 | Căn cứ | `Program.cs`, thư mục `Controllers`, `Services`, `Repositories`, `Data`, `Models`, `Views`, `wwwroot`, `Dockerfile` |
 
@@ -112,7 +112,7 @@ Thông báo `TempData` được `Views/Shared/_Alerts.cshtml` hiển thị ở t
 | `Migrations/` | Migration EF Core sinh tự động | `{yyyyMMddHHmmss}_{TenThayDoi}.cs`, `.Designer.cs`, `ApplicationDbContextModelSnapshot.cs` | Mỗi lần đổi cấu trúc bảng (tài liệu 11 mục 11.4) | |
 | `Helpers/` | Tiện ích dùng chung | Lớp tĩnh hoặc bộ lọc | Logic dùng ở nhiều nơi không thuộc riêng nghiệp vụ nào | QuestPDF, QRCoder |
 | `Views/{Controller}/` | Razor View | Tên action (`Index`, `Details`, `Edit`); partial bắt đầu bằng `_` | Thêm action có giao diện | ViewModel |
-| `Views/Shared/` | `_Layout.cshtml` (khung, menu), `_Alerts.cshtml`, `_ValidationScriptsPartial.cshtml`, `Error.cshtml` | | Thành phần dùng chung nhiều trang | |
+| `Views/Shared/` | `_Layout.cshtml` (khung, menu, thanh trên), `_Icons.cshtml` (logo, biểu tượng), `_Alerts.cshtml`, `_ValidationScriptsPartial.cshtml`, `Error.cshtml` | | Thành phần dùng chung nhiều trang | |
 | `Views/_ViewImports.cshtml` | Namespace và `using static DisplayText` chung cho mọi View | | | |
 | `wwwroot/css/` | Design System: `tokens.css` (biến màu, chữ, khoảng cách), `components.css` (nút, form, bảng, nhãn), `layout.css` (khung, menu), `dashboard.css`, `billing.css` (trang riêng) | | Chỉ thêm tệp khi có nhóm trang có kiểu riêng; ưu tiên dùng lớp sẵn có | |
 | `wwwroot/js/site.js` | Hộp hỏi lại (`data-confirm`), khóa nút khi đang gửi, lọc bảng (`data-filter`), hàm định dạng tiền `NhaTro.money` | | Tiện ích dùng nhiều trang; script riêng một trang đặt trong `@section Scripts` của View đó | |

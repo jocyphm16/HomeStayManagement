@@ -5,8 +5,8 @@
 | Tên dự án | NhaTroManagement, website quản lý nhà trọ cho chủ nhà trọ |
 | Mục đích | Mục lục và hướng dẫn đọc bộ tài liệu 01–15 |
 | Đối tượng đọc | Mọi người dùng bộ tài liệu |
-| Phạm vi | Mã nguồn tại commit `7f225d6` (22/12/2026), nhánh `main`, cộng thay đổi CR-09 (nước tính theo người) chưa commit; tài liệu BA theo nhật ký thay đổi đến bản v1.9 |
-| Phiên bản tài liệu | 1.1 (cập nhật theo CR-09) |
+| Phạm vi | Mã nguồn tại commit `8a99a50` (CR-09, 22/12/2026), nhánh `main`, cộng thay đổi giao diện CR-11 chưa commit; tài liệu BA theo nhật ký thay đổi đến bản v1.10 |
+| Phiên bản tài liệu | 1.2 (cập nhật theo CR-11: giao diện mới, ảnh màn hình chụp lại) |
 | Ngày cập nhật | 22/12/2026 |
 
 Bộ tài liệu được viết từ bằng chứng có thật: mã nguồn, cấu trúc database sinh từ migration, lịch sử Git, tài liệu BA trong `docs/business-analysis/`, kết quả chạy kiểm thử và ảnh chụp màn hình ngày 22/12/2026. Không sửa mã nguồn, database hay cấu hình trong lúc viết tài liệu; lỗi phát hiện được ghi ở tài liệu 13.
@@ -82,7 +82,7 @@ Sơ đồ kiến trúc, luồng xử lý, trạng thái được vẽ bằng Mer
 | FR01–FR70 | Yêu cầu chức năng, theo thứ tự BFD | Tài liệu 03 |
 | BR01–BR60 | Quy tắc nghiệp vụ | `../business-analysis/06_Business_Rules.md`, tài liệu 03 |
 | NFR01–NFR21 | Yêu cầu phi chức năng | Tài liệu 03 |
-| CR-01–CR-09 | Yêu cầu thay đổi | `../business-analysis/00_Change_Log.md` |
+| CR-01–CR-11 | Yêu cầu thay đổi (CR-10 đang chờ duyệt) | `../business-analysis/00_Change_Log.md` |
 | L1–L14 | Lỗi của mã gốc | `../business-analysis/02_Current_System_Analysis.md`, tài liệu 02 |
 | UC01–UC16 | Use case | Tài liệu 05 |
 | DB-01–DB-08 | Rủi ro cơ sở dữ liệu | Tài liệu 07 |

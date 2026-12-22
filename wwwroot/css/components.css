@@ -151,14 +151,18 @@ strong, b { font-weight: 700; }
   font-variant-numeric: tabular-nums;
 }
 .table > :not(caption) > * > * { padding: var(--space-3) var(--space-4); vertical-align: middle; }
+/* Màn hình hẹp: bớt lề ô để bảng vừa khung, khỏi phải kéo ngang */
+@media (max-width: 1099.98px) { .table > :not(caption) > * > * { padding-left: var(--space-3); padding-right: var(--space-3); } }
 .table > thead > tr > th { border-bottom: var(--border-strong); font-weight: 600; white-space: nowrap; }
 .table-bordered > :not(caption) > * > * { border-width: 0 0 1px; }
 .table .is-money { text-align: right; white-space: nowrap; }
 
-.table-scroll { overflow-x: auto; margin-bottom: var(--space-4); }
+.table-scroll { position: relative; overflow-x: auto; margin-bottom: var(--space-4); }  /* relative: chữ ẩn cho trình đọc màn hình không làm tràn cả trang */
 .table-scroll > .table { margin-bottom: 0; }
 @media (min-width: 768px) {
-  .table-wide > :not(caption) > * > * { padding-left: 9px; padding-right: 9px; }
+  .table-wide { font-size: var(--text-sm); }  /* bảng sổ nhiều cột tiền: chữ 14 để vừa khung trên máy tính */
+  .table-wide > :not(caption) > * > * { padding-left: 8px; padding-right: 8px; }
+  .table-wide .btn { --bs-btn-padding-x: 0.75rem; --bs-btn-font-size: var(--text-sm); }
   .table-wide > :not(caption) > * > :first-child { padding-left: var(--space-4); }
   .table-wide > :not(caption) > * > :last-child { padding-right: var(--space-4); }
   .table-wide .is-lead { min-width: 128px; }
@@ -193,7 +197,7 @@ a.room-code:hover { text-decoration: underline; }
   display: inline-block;
   padding: 1px 6px 2px;
   border: 1px solid transparent;
-  border-radius: 0;
+  border-radius: var(--radius-tag);
   font-size: inherit;
   font-weight: 600;
   line-height: 1.35;

@@ -5,7 +5,7 @@
 | Mục đích | Hướng dẫn chủ nhà trọ dùng từng chức năng đang có của website |
 | Đối tượng đọc | Chủ nhà trọ, người không cần biết lập trình |
 | Phạm vi | Các chức năng đã có ở phiên bản ngày 22/12/2026. Chức năng chưa có được ghi rõ ở cuối tài liệu |
-| Phiên bản tài liệu | 1.1 (cập nhật theo CR-09: nước tính theo người) |
+| Phiên bản tài liệu | 1.2 (cập nhật theo CR-11: giao diện mới) |
 | Ngày cập nhật | 22/12/2026 |
 | Căn cứ | Tên nút, tên ô, thông báo được đối chiếu với các tệp giao diện trong `Views/`. Ảnh chụp từ website chạy thật với **dữ liệu thử** (tên, số CCCD, số điện thoại đều là giả), khổ 1280 px, riêng hai ảnh cuối khổ điện thoại 390 px |
 
@@ -33,11 +33,12 @@ Tài liệu liên quan: [05. Use Case](05_Use_Case_Specification.md) (các trư�
 
 ### Đăng xuất
 
-Bấm **Đăng xuất** ở cuối menu bên trái (trên điện thoại: mở **Mục khác** ở thanh dưới). Phiên đăng nhập tự hết sau 8 giờ.
+Bấm **Đăng xuất** ở góc phải thanh trên cùng (trên điện thoại: mở **Mục khác** ở thanh dưới). Phiên đăng nhập tự hết sau 8 giờ.
 
 ### Giao diện
 
-- **Menu bên trái** (máy tính) hoặc **thanh dưới** (điện thoại): Tổng quan, Phòng, Khách thuê, Hợp đồng, Điện nước, Hóa đơn, Công nợ, Dịch vụ, Sửa chữa, Cấu hình, Tài khoản. Trên điện thoại, các mục ít dùng nằm trong **Mục khác**.
+- **Menu bên trái** (máy tính) chia nhóm: Tổng quan; **Cho thuê** (Phòng, Khách thuê, Hợp đồng, Sửa chữa); **Thu tiền hằng tháng** (Điện nước, Hóa đơn, Công nợ); **Thiết lập** (Dịch vụ, Cấu hình, Tài khoản). Trên điện thoại, **thanh dưới** có Tổng quan, Điện nước, Hóa đơn; các mục còn lại nằm trong **Mục khác**.
+- **Thanh trên cùng** hiện ngày hôm nay, tên tài khoản (bấm để mở trang Tài khoản) và nút Đăng xuất.
 - **Đường dẫn** phía trên tiêu đề (ví dụ "Hợp đồng / Phòng P101") bấm được để quay lại trang trước.
 - **Nút chính** màu xanh đậm là việc nên làm tiếp. Việc có thể gây mất dữ liệu (hủy, xóa, trả phòng) luôn có **hộp hỏi lại**; bấm nút trong hộp mới thực hiện.
 - Một số việc ít dùng được thu gọn dưới chữ có thể bấm mở, ví dụ **Hủy**, **Thôi dùng**.
@@ -48,11 +49,11 @@ Bấm **Đăng xuất** ở cuối menu bên trái (trên điện thoại: mở 
 
 Trang đầu tiên sau khi đăng nhập:
 
-- **Tiêu đề** cho biết số phòng đang thuê, phòng trống.
-- **Sơ đồ phòng**: mỗi ô là một phòng với khách, nhãn cảnh báo (quá hạn, sắp hết hạn, trễ hạn trả tiền) và một nút làm việc kế tiếp (**Thu tiền**, **Lập hóa đơn**, **Lập hợp đồng**, **Xem hóa đơn**).
+- **Đầu trang** ghi kỳ thu tiền đang xem và hai nút **Ghi chỉ số**, **Lập hóa đơn** cho tháng đó.
+- **Dãy phòng**: mỗi thẻ là một phòng, đầu thẻ là biển số phòng. Góc biển có nhãn **Quá hạn** (đỏ, thẻ có viền đỏ) hoặc **Sắp hết hạn** (vàng). Trong thẻ có tên khách, tình trạng tiền tháng, hạn hợp đồng và một nút làm việc kế tiếp (**Thu tiền**, **Lập hóa đơn**, **Lập hợp đồng**, **Xem hóa đơn**). Bên phải tiêu đề Dãy phòng ghi số phòng đang thuê, phòng trống.
 - **Cần làm**: danh sách việc cần xử lý, việc gấp đứng trước.
 - **Tiền tháng …**: đã thu so với đã lập hóa đơn của tháng; **Tổng công nợ** gồm cả các tháng trước. Lưu ý: "Đã thu" ở đây là số đã thu **của các hóa đơn tháng này**, không phải toàn bộ tiền nhận được trong tháng (xem lịch sử thu tiền ở trang Hóa đơn).
-- **Thời hạn hợp đồng**: thanh thời gian của từng hợp đồng, vạch đứng là hôm nay.
+- **Thời hạn hợp đồng**: thanh thời gian của từng hợp đồng, vạch đứng là hôm nay. Thanh vàng là hợp đồng hết hạn trong 30 ngày tới, phần đỏ là thời gian đã quá hạn.
 
 ### Tìm kiếm, lọc, trạng thái
 

@@ -1,5 +1,6 @@
 ﻿@model DashboardRoom
 @{
+    // Trên điện thoại, phòng cần xử lý được đưa lên trước
     var order = Model.Urgency switch { DashboardUrgency.Late => 1, DashboardUrgency.Normal => 2, _ => 3 };
     if (Model.TenantName == null) order = 4;
 
@@ -10,55 +11,74 @@
         _ => Model.Status == RoomStatus.Trong ? "btn btn-outline-primary" : null
     };
     var debt = Money(Model.Debt);
-}
-<li class="room @(Model.Urgency == DashboardUrgency.None ? "room-calm" : null)" style="--room-order: @order">
-    <a class="@PlateClass(Model.RoomCode, Model.Status)" asp-controller="@Model.PlateLink.Controller" asp-action="@Model.PlateLink.Action" asp-route-id="@Model.PlateLink.Id" aria-label="@Model.PlateLink.Text @Model.RoomCode"><span>@Model.RoomCode</span></a>
 
-    <div>
-        @if (Model.TenantName != null)
+    // Nhãn ở góc biển số: chỉ cho tình trạng cần để ý ngay
+    var hasContract = Model.TenantName != null;
+    var isLate = Model.Urgency == DashboardUrgency.Late;
+    var isSoon = !isLate && hasContract && Model.IsExpiring && Model.DaysLeft >= 0;
+    var cardClass = isLate ? "is-late" : isSoon ? "is-soon" : !hasContract ? "is-empty-room" : null;
+
+    // Ghi chú kỳ này khi không còn việc gì là "Tháng .. đã trả đủ"
+    var periodPaid = Model.PeriodNote != null && Model.Urgency == DashboardUrgency.None;
+}
+<li class="room @cardClass @(Model.Urgency == DashboardUrgency.None ? "room-calm" : null)" style="--room-order: @order">
+    <div class="room-plate">
+        <a class="@PlateClass(Model.RoomCode, Model.Status)" asp-controller="@Model.PlateLink.Controller" asp-action="@Model.PlateLink.Action" asp-route-id="@Model.PlateLink.Id" aria-label="@Model.PlateLink.Text @Model.RoomCode"><span>@Model.RoomCode</span></a>
+        @if (isLate)
+        {
+            <span class="room-flag tag tag-danger">Quá hạn</span>
+        }
+        else if (isSoon)
+        {
+            <span class="room-flag tag tag-attention">Sắp hết hạn</span>
+        }
+    </div>
+
+    <div class="room-body">
+        @if (hasContract)
         {
             <div class="room-name">@Model.TenantName</div>
-            @if (Model.DaysLeft < 0)
-            {
-                <span class="tag tag-danger">Hợp đồng quá hạn @(-Model.DaysLeft) ngày</span>
-            }
-            else if (Model.IsExpiring)
-            {
-                <span class="tag tag-attention">@(Model.DaysLeft == 0 ? "Hợp đồng hết hạn hôm nay" : $"Hợp đồng còn {Model.DaysLeft} ngày")</span>
-            }
-            else
-            {
-                <div class="room-note">@(Model.EndDate.HasValue ? $"Thuê đến {Model.EndDate:dd/MM/yyyy}" : "Hợp đồng không thời hạn")</div>
-            }
         }
         else
         {
             <div class="room-name">@(Model.Status switch { RoomStatus.Trong => "Phòng trống", RoomStatus.DangSuaChua => "Đang sửa chữa", _ => "Chưa có hợp đồng" })</div>
             <div class="room-note">@Model.Area.ToString("0.##") m², giá @Model.BaseRent.ToString("N0")đ</div>
         }
-    </div>
 
-    @if (Model.Debt > 0 || Model.PeriodNote != null)
-    {
-        <div class="room-status num">
-            @if (Model.Debt > 0 && Model.NextDueDate == null)
+        @if (Model.Debt > 0 || Model.PeriodNote != null)
+        {
+            <div class="room-status num">
+                @if (Model.Debt > 0 && Model.NextDueDate == null)
+                {
+                    <div class="room-debt">Nợ @Model.UnpaidPeriods tháng <strong>@debt</strong></div>
+                }
+                else if (Model.Debt > 0)
+                {
+                    <div>Chờ thu <strong>@debt</strong>, hạn @Model.NextDueDate!.Value.ToString("dd/MM")</div>
+                }
+                @if (Model.PeriodNote != null)
+                {
+                    <div class="@(periodPaid ? "room-paid" : null)">@Model.PeriodNote</div>
+                }
+            </div>
+        }
+
+        @if (hasContract)
+        {
+            @if (Model.DaysLeft < 0)
             {
-                <div class="room-debt">Nợ @Model.UnpaidPeriods tháng <strong>@debt</strong></div>
+                <div class="room-term is-over">Hợp đồng quá hạn @(-Model.DaysLeft) ngày</div>
             }
-            else if (Model.Debt > 0)
+            else if (Model.IsExpiring)
             {
-                <div>Chờ thu <strong>@debt</strong></div>
+                <div class="room-term is-soon">@(Model.DaysLeft == 0 ? "Hợp đồng hết hạn hôm nay" : $"Hợp đồng còn {Model.DaysLeft} ngày")</div>
             }
-            @if (Model.PeriodNote != null)
+            else
             {
-                <div>@Model.PeriodNote</div>
+                <div class="room-term">@(Model.EndDate.HasValue ? $"Thuê đến {Model.EndDate:dd/MM/yyyy}" : "Hợp đồng không thời hạn")</div>
             }
-        </div>
-    }
-    else
-    {
-        <div class="room-status"></div>
-    }
+        }
+    </div>
 
     <div class="room-action">
         <a class="@buttonClass" asp-controller="@Model.ActionLink.Controller" asp-action="@Model.ActionLink.Action" asp-route-id="@Model.ActionLink.Id" asp-route-period="@Model.ActionLink.Period" asp-route-roomId="@Model.ActionLink.RoomId">@Model.ActionLink.Text</a>

@@ -18,6 +18,7 @@ Tệp này lưu lại mọi lần yêu cầu thay đổi: đổi gì, vì sao, �
 | v1.7 | 22/12/2026 | CR-08: làm sớm đồ đạc trong phòng, biên bản nhận và trả phòng, sửa chữa, thu tiền chuyển khoản có mã giao dịch; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
 | v1.8 | 22/12/2026 | Xong Đợt 3 trong mã nguồn: danh mục dịch vụ, đơn giá theo ngày áp dụng, dịch vụ theo hợp đồng, chỉ số gắn với phòng (sửa L9), sửa chỉ số ghi sai. Làm đúng phạm vi Đợt 3 đã có, không phải thay đổi yêu cầu; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
 | v1.9 | 22/12/2026 | CR-09: nước tính theo người, 100.000đ mỗi người mỗi tháng; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
+| v1.10 | 22/12/2026 | CR-11: nâng cấp giao diện, hướng "Biển số phòng 2.0", xong hệ thiết kế, khung chung và Tổng quan mẫu; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
 
 ## 2. Các thay đổi yêu cầu
 
@@ -126,6 +127,24 @@ Tệp này lưu lại mọi lần yêu cầu thay đổi: đổi gì, vì sao, �
 | Mã nguồn | Migration `WaterChargeByPerson`: thêm cột `ServicePrices.ChargeType` và chuyển dữ liệu. Sửa `ServiceType`, `DatabaseSeeder`, `ServiceTypeService`, `MeterReadingService`, `InvoiceService`, `HandoverService`, `RoomService`; các trang Dịch vụ, Điện nước, Hóa đơn, Biên bản, Phòng, Hợp đồng; PDF hóa đơn và biên bản |
 | Kiểm thử | Chạy lại 172 mục cũ (mục giá khởi tạo đổi theo CR-09) và thêm 14 mục cho nước tính theo người: 186 mục đạt, ngày 22/12/2026 |
 | Tài liệu bị ảnh hưởng | 06 (BR14, BR29, BR30, BR32), 08 (mục 7). Bộ tài liệu dự án: 03, 05, 07, 08, 09, 12, 15. Sơ đồ BFD và DFD không đổi |
+
+### CR-10. Danh sách đồ hỏng và số người ở trên Tổng quan
+
+Số này dành cho đề xuất ngày 22/12/2026 18:41 (danh sách gộp đồ đang hỏng hoặc mất, hiện số người ở trên Tổng quan và các danh sách). **Chưa duyệt**, chưa làm. Khi bạn trả lời sẽ ghi đủ ở đây.
+
+### CR-11. Nâng cấp giao diện lần hai
+
+| | |
+|---|---|
+| Thời điểm | 22/12/2026 20:40 đến 21:06 |
+| Yêu cầu | Bản yêu cầu "Senior Product Designer, UI/UX Specialist & Frontend Engineer": nâng giao diện lên chất lượng sản phẩm thương mại, có logo, menu chia nhóm có biểu tượng, thanh trên, phông tiếng Việt, hệ thành phần; làm theo giai đoạn, dừng chờ duyệt sau phần đề xuất và sau Tổng quan mẫu |
+| Quyết định của bạn | 20:49: giữ mã màu hiện có, không dùng các bảng màu gợi ý trong bản yêu cầu. 21:06: chọn Hướng 2 "Biển số phòng 2.0" |
+| Đã làm | Đánh giá hiện trạng (`docs/design/UI_UX_AUDIT.md`), 3 hướng và đề xuất (`DESIGN_DIRECTION.md`). Sau khi chọn: hệ thiết kế bản 2 (phông Be Vietnam Pro, biểu tượng Lucide, logo, favicon), khung chung mới, Tổng quan dạng thẻ phòng |
+| Khác với bản yêu cầu | Bản yêu cầu ghi SQL Server, nhiều nhóm người dùng có phân quyền, nhiều khu trọ, ảnh phòng, thu chi, biểu đồ doanh thu. Giữ theo CR-06 (PostgreSQL) và CR-02 (chỉ chủ nhà trọ); không vẽ chức năng chưa có; không làm biểu đồ vì chưa có dữ liệu theo tháng |
+| Giới hạn | Chỉ sửa view, CSS, tài nguyên tĩnh. Không đổi nghiệp vụ, cơ sở dữ liệu, Controller, Service, Model. Không thêm gói thư viện |
+| Kiểm thử | 186 mục đạt; đo tràn ngang 31 trang ở 4 bề rộng, không tệ hơn bản trước ở 1280 |
+| Còn lại | Duyệt Tổng quan mẫu, sau đó làm lại từng nhóm trang (giai đoạn 6) |
+| Tài liệu bị ảnh hưởng | `docs/design`: DESIGN_SYSTEM (bản 2), thêm UI_UX_AUDIT, DESIGN_DIRECTION, BRAND_GUIDELINES, COMPONENT_LIBRARY, ASSET_CREDITS, FRONTEND_ARCHITECTURE, FRONTEND_IMPLEMENTATION_PROGRESS. Tài liệu BA khác và sơ đồ BFD, DFD không đổi |
 
 ## 3. Mã chức năng thay đổi so với v1.0
 

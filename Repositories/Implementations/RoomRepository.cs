@@ -24,10 +24,12 @@ namespace NhaTroManagement.Repositories.Implementations
             return await _context.Rooms.FindAsync(id);
         }
 
-        public async Task<bool> ExistsByCodeAsync(string roomCode, int? excludeId = null)
+        public async Task<bool> ExistsByCodeAsync(int propertyId, string roomCode, int? excludeId = null)
         {
+            // PostgreSQL phân biệt hoa thường: "p101" và "P101" vẫn phải coi là một mã
+            var normalized = roomCode.Trim().ToLower();
             return await _context.Rooms
-                .AnyAsync(r => r.RoomCode == roomCode && (excludeId == null || r.Id != excludeId));
+                .AnyAsync(r => r.PropertyId == propertyId && r.RoomCode.ToLower() == normalized && (excludeId == null || r.Id != excludeId));
         }
 
         public async Task AddAsync(Room room)
@@ -42,6 +44,15 @@ namespace NhaTroManagement.Repositories.Implementations
             _context.Rooms.Update(room);
             await _context.SaveChangesAsync();
         }
+
+        public async Task DeleteAsync(Room room)
+        {
+            _context.Rooms.Remove(room);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> HasContractsAsync(int roomId) =>
+            await _context.Contracts.AnyAsync(c => c.RoomId == roomId);
 
         public async Task UpdateStatusAsync(int roomId, RoomStatus status)
         {

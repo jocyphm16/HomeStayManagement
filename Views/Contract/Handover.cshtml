@@ -1,0 +1,171 @@
+﻿@model HandoverFormViewModel
+@{
+    var c = Model.Contract!;
+    var isMoveOut = Model.Type == HandoverType.TraPhong;
+    var title = isMoveOut ? "Biên bản trả phòng" : "Biên bản nhận phòng";
+    ViewData["Title"] = $"{title} {c.Room?.RoomCode}";
+    var conditions = new[] { AssetCondition.Tot, AssetCondition.Hong, AssetCondition.Mat };
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hợp đồng</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@c.Id">Phòng @c.Room?.RoomCode</a></li><li class="breadcrumb-item active" aria-current="page">@title</li></ol>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@title phòng @c.Room?.RoomCode</h1>
+        <p class="page-lead">@c.Tenant?.FullName. @(isMoveOut ? "Kiểm từng món, so với lúc nhận phòng. Món hỏng hoặc mất do khách thì ghi tiền đền; tiền này được trừ vào cọc khi làm trả phòng." : "Kiểm từng món cùng khách trước khi giao chìa khóa.")</p>
+    </div>
+    @if (Model.Exists)
+    {
+        <a class="btn btn-secondary" asp-action="HandoverPrint" asp-route-id="@c.Id" asp-route-type="@Model.Type">In biên bản</a>
+    }
+</div>
+@if (isMoveOut && !Model.HasMoveIn)
+{
+    <div class="alert alert-warning">Hợp đồng này chưa có biên bản nhận phòng nên không so được với lúc nhận.</div>
+}
+
+<form asp-action="Handover" method="post" id="bien-ban">
+    <input type="hidden" asp-for="ContractId" />
+    <input type="hidden" asp-for="Type" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="row form-narrow">
+        <div class="col-sm-4 mb-3">
+            <label asp-for="Date" class="form-label"></label>
+            <input asp-for="Date" class="form-control" />
+        </div>
+        <div class="col-6 col-sm-4 mb-3">
+            <label asp-for="ElectricityIndex" class="form-label"></label>
+            <input asp-for="ElectricityIndex" type="number" step="any" min="0" class="form-control num" value="@Model.ElectricityIndex?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" />
+            <span asp-validation-for="ElectricityIndex" class="text-danger"></span>
+        </div>
+        <div class="col-6 col-sm-4 mb-3">
+            <label asp-for="WaterIndex" class="form-label"></label>
+            <input asp-for="WaterIndex" type="number" step="any" min="0" class="form-control num" value="@Model.WaterIndex?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" />
+            <span asp-validation-for="WaterIndex" class="text-danger"></span>
+        </div>
+    </div>
+
+    <section class="section" aria-labelledby="kiem-do">
+        <div class="page-head mb-2">
+            <h2 class="section-title m-0" id="kiem-do">Đồ trong phòng</h2>
+            <a class="btn btn-secondary" asp-controller="Asset" asp-action="Create" asp-route-roomId="@c.RoomId" asp-route-contractId="@c.Id" asp-route-handover="@Model.Type">Thêm món chưa có</a>
+        </div>
+        @if (Model.Items.Count == 0)
+        {
+            <div class="sheet empty"><p>Phòng chưa khai báo món đồ nào. Bấm Thêm món chưa có, hoặc lưu biên bản chỉ với chỉ số điện nước.</p></div>
+        }
+        else
+        {
+            <table class="table table-stack table-wide handover-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Món đồ</th>
+                        @if (isMoveOut) {<th scope="col">Lúc nhận</th>}
+                        <th scope="col">@(isMoveOut ? "Lúc trả" : "Tình trạng")</th>
+                        <th scope="col" class="is-money">Số hỏng, mất</th>
+                        @if (isMoveOut) {<th scope="col">Do khách</th><th scope="col" class="is-money">Tiền đền</th>}
+                        <th scope="col">Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Items.Count; i++)
+                    {
+                        var item = Model.Items[i];
+                        var changed = isMoveOut && item.MoveInCondition.HasValue && item.Condition > item.MoveInCondition;
+                        <tr data-value="@item.CompensationValue.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-quantity="@item.Quantity" data-before="@((int?)item.MoveInCondition ?? 0)">
+                            <th scope="row" class="is-lead"><span>@item.AssetName <span class="cell-note">@item.Quantity cái</span>
+                                <input type="hidden" asp-for="Items[i].AssetId" /></span></th>
+                            @if (isMoveOut)
+                            {
+                                <td data-label="Lúc nhận">@(item.MoveInCondition.HasValue ? ConditionName(item.MoveInCondition.Value) : "Không ghi")@if (!string.IsNullOrEmpty(item.MoveInNote)) {<span class="cell-note d-block">@item.MoveInNote</span>}</td>
+                            }
+                            <td data-label="@(isMoveOut ? "Lúc trả" : "Tình trạng")">
+                                <select asp-for="Items[i].Condition" class="form-select form-select-sm" aria-label="Tình trạng @item.AssetName" data-condition>
+                                    @foreach (var cond in conditions)
+                                    {
+                                        <option value="@cond">@ConditionName(cond)</option>
+                                    }
+                                </select>
+                            </td>
+                            <td class="is-money if-bad" data-label="Số hỏng, mất">
+                                <input asp-for="Items[i].AffectedQuantity" type="number" min="0" max="@item.Quantity" class="form-control form-control-sm num" aria-label="Số cái hỏng hoặc mất của @item.AssetName" data-affected />
+                            </td>
+                            @if (isMoveOut)
+                            {
+                                <td class="if-bad" data-label="Do khách">
+                                    <input asp-for="Items[i].TenantAtFault" class="form-check-input" aria-label="@item.AssetName hỏng do khách" data-fault />
+                                </td>
+                                <td class="is-money if-bad" data-label="Tiền đền">
+                                    <input asp-for="Items[i].Compensation" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control form-control-sm num" aria-label="Tiền đền @item.AssetName" data-compensation />
+                                </td>
+                            }
+                            <td data-label="Ghi chú">
+                                <input asp-for="Items[i].Note" class="form-control form-control-sm" aria-label="Ghi chú @item.AssetName" placeholder="@(changed ? "Hỏng thế nào" : "")" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                @if (isMoveOut)
+                {
+                    <tfoot><tr><th scope="row" colspan="5" class="is-lead">Tổng tiền đền</th><td class="is-money" data-label="Tổng"><strong data-total>@Money(Model.Compensation)</strong></td><td class="is-empty"></td></tr></tfoot>
+                }
+            </table>
+        }
+    </section>
+    <div class="mb-3 form-narrow">
+        <label asp-for="Note" class="form-label"></label>
+        <input asp-for="Note" class="form-control" autocomplete="off" />
+    </div>
+    <p class="text-muted">Lưu biên bản cũng cập nhật tình trạng hiện tại của từng món trong danh sách đồ của phòng.</p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu biên bản</button>
+        <a asp-action="Details" asp-route-id="@c.Id" asp-fragment="ban-giao" class="btn btn-secondary">Quay lại</a>
+    </div>
+</form>
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('bien-ban');
+            const total = form.querySelector('[data-total]');
+            const rows = form.querySelectorAll('tbody tr');
+            // Gợi ý tiền đền = giá mỗi cái x số hỏng, mất; người dùng sửa thì giữ số đã sửa
+            function sum() {
+                if (!total) return;
+                let value = 0;
+                form.querySelectorAll('[data-compensation]').forEach(function (i) { value += NhaTro.parseMoney(i.value); });
+                total.textContent = NhaTro.money(value);
+            }
+            rows.forEach(function (row) {
+                const cond = row.querySelector('[data-condition]'), affected = row.querySelector('[data-affected]');
+                const fault = row.querySelector('[data-fault]'), money = row.querySelector('[data-compensation]');
+                const order = { Tot: 0, Hong: 1, Mat: 2 };
+                if (money) money.dataset.auto = NhaTro.parseMoney(money.value) === 0 ? '1' : '';
+                function update(fromCondition) {
+                    const bad = cond.value !== 'Tot';
+                    row.classList.toggle('is-ok', !bad);
+                    affected.disabled = !bad;
+                    if (!bad) affected.value = 0;
+                    else if (fromCondition && Number(affected.value) === 0) affected.value = row.dataset.quantity;
+                    if (fault) {
+                        fault.disabled = !bad;
+                        if (!bad) fault.checked = false;
+                        else if (fromCondition) fault.checked = order[cond.value] > Number(row.dataset.before);
+                    }
+                    if (money) {
+                        const counts = bad && fault && fault.checked;
+                        money.disabled = !counts;
+                        if (!counts) money.value = '';
+                        else if (money.dataset.auto) money.value = (parseFloat(row.dataset.value) * Number(affected.value)).toLocaleString('vi-VN');
+                    }
+                    sum();
+                }
+                cond.addEventListener('change', function () { update(true); });
+                affected.addEventListener('input', function () { update(false); });
+                if (fault) fault.addEventListener('change', function () { update(false); });
+                if (money) money.addEventListener('input', function () { money.dataset.auto = ''; sum(); });
+                update(false);
+            });
+            // Ô bị khóa không gửi đi, nên bật lại trước khi gửi để máy chủ nhận đủ dòng
+            form.addEventListener('submit', function () { form.querySelectorAll('[disabled]').forEach(function (i) { i.disabled = false; }); });
+        })();
+    </script>
+}

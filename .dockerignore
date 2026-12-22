@@ -1,0 +1,10 @@
+bin/
+obj/
+.git/
+.vs/
+.vscode/
+docs/
+NewFolder/
+*.user
+.env
+appsettings.Development.json

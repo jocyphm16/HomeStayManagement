@@ -1,0 +1,80 @@
+﻿@model AssetInput
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Thêm đồ vào phòng" : "Sửa " + Model.Name;
+    int? contractId = ViewBag.ReturnContractId;
+    HandoverType? handover = ViewBag.ReturnHandover;
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Room" asp-action="Index">Phòng</a></li><li class="breadcrumb-item"><a asp-controller="Room" asp-action="Details" asp-route-id="@Model.RoomId">@Model.Room?.RoomCode</a></li><li class="breadcrumb-item active" aria-current="page">@(isNew ? "Thêm đồ" : "Sửa đồ")</li></ol>
+<div class="page-head"><div><h1 class="page-title">@(isNew ? "Thêm đồ vào phòng " + Model.Room?.RoomCode : "Sửa " + Model.Name)</h1><p class="page-lead">Ví dụ: máy lạnh, giường, tủ quần áo, nệm, bình nóng lạnh, rèm cửa.</p></div></div>
+
+<div class="split">
+    <form asp-action="Edit" asp-route-contractId="@contractId" asp-route-handover="@handover" method="post" class="form-narrow">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="RoomId" />
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="row">
+            <div class="col-6 mb-3">
+                <label asp-for="Quantity" class="form-label"></label>
+                <input asp-for="Quantity" type="number" min="1" class="form-control num" />
+                <span asp-validation-for="Quantity" class="text-danger"></span>
+            </div>
+            <div class="col-6 mb-3">
+                <label asp-for="Condition" class="form-label"></label>
+                <select asp-for="Condition" class="form-select">
+                    <option value="@((int)AssetCondition.Tot)">Tốt</option>
+                    <option value="@((int)AssetCondition.Hong)">Hỏng</option>
+                    <option value="@((int)AssetCondition.Mat)">Mất</option>
+                </select>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="CompensationValue" class="form-label"></label>
+            <input asp-for="CompensationValue" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" aria-describedby="goi-y-den" />
+            <div class="form-text" id="goi-y-den">Số gợi ý khi trả phòng mà món này hỏng hoặc mất do khách. Lúc kiểm vẫn sửa được.</div>
+            <span asp-validation-for="CompensationValue" class="text-danger"></span>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="AddedDate" class="form-label"></label>
+                <input asp-for="AddedDate" class="form-control" />
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Note" class="form-label"></label>
+                <input asp-for="Note" class="form-control" autocomplete="off" placeholder="Hiệu, đời máy, màu" />
+                <span asp-validation-for="Note" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">@(isNew ? "Thêm đồ" : "Lưu")</button>
+            @if (contractId.HasValue && handover.HasValue)
+            {
+                <a class="btn btn-secondary" asp-controller="Contract" asp-action="Handover" asp-route-id="@contractId" asp-route-type="@handover">Quay lại biên bản</a>
+            }
+            else
+            {
+                <a class="btn btn-secondary" asp-controller="Room" asp-action="Details" asp-route-id="@Model.RoomId" asp-fragment="do-dac">Quay lại</a>
+            }
+        </div>
+    </form>
+    @if (!isNew)
+    {
+        <section aria-labelledby="bo-do">
+            <h2 class="section-title mb-2" id="bo-do">Bỏ khỏi phòng</h2>
+            <p>Dùng khi đã vứt, bán hoặc chuyển món đồ đi. Nếu món đồ đã có trong biên bản hay lần sửa nào thì vẫn giữ trong lịch sử; nhập nhầm thì xóa hẳn.</p>
+            <form asp-action="Remove" asp-route-id="@Model.Id" method="post" data-confirm="Bỏ @Model.Name khỏi phòng @Model.Room?.RoomCode?" data-confirm-text="Món đồ không còn trong biên bản kiểm tra từ lần sau." data-confirm-button="Bỏ khỏi phòng">
+                <div class="mb-3">
+                    <label class="form-label" for="reason">Lý do (nếu có)</label>
+                    <input class="form-control" id="reason" name="reason" placeholder="Ví dụ: hỏng không sửa được" />
+                </div>
+                <button type="submit" class="btn btn-outline-danger">Bỏ khỏi phòng</button>
+            </form>
+        </section>
+    }
+</div>

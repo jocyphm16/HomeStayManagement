@@ -1,37 +1,46 @@
-﻿@model NhaTroManagement.Models.ViewModels.RoomViewModel
+﻿@model RoomViewModel
 @{
     ViewData["Title"] = "Sửa phòng";
+    var statuses = new[] { RoomStatus.Trong, RoomStatus.DangSuaChua };
 }
 
-<h3>Sửa phòng</h3>
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Phòng</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">@Model.RoomCode</a></li><li class="breadcrumb-item active" aria-current="page">Sửa</li></ol>
+<div class="page-head"><h1 class="page-title">Sửa phòng</h1></div>
 
-<form asp-action="Edit" method="post" style="max-width: 500px;">
+<form asp-action="Edit" method="post" class="form-narrow">
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
     <div class="mb-3">
         <label asp-for="RoomCode" class="form-label"></label>
-        <input asp-for="RoomCode" class="form-control" />
+        <input asp-for="RoomCode" class="form-control" placeholder="P101" />
         <span asp-validation-for="RoomCode" class="text-danger"></span>
     </div>
-
     <div class="mb-3">
         <label asp-for="Area" class="form-label"></label>
-        <input asp-for="Area" class="form-control" />
+        <input asp-for="Area" type="number" step="0.01" min="1" class="form-control" />
         <span asp-validation-for="Area" class="text-danger"></span>
     </div>
-
     <div class="mb-3">
         <label asp-for="BaseRent" class="form-label"></label>
-        <input asp-for="BaseRent" class="form-control" />
+        <input asp-for="BaseRent" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" placeholder="3.000.000" />
         <span asp-validation-for="BaseRent" class="text-danger"></span>
     </div>
-
-    <div class="mb-3">
-        <label asp-for="Status" class="form-label"></label>
-        <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<NhaTroManagement.Models.Entities.RoomStatus>()"></select>
+    <input type="hidden" asp-for="CanChangeStatus" />
+    @if (Model.CanChangeStatus)
+    {
+        <div class="mb-3">
+            <label asp-for="Status" class="form-label"></label>
+            <select asp-for="Status" class="form-select">
+                @foreach (var status in statuses)
+                {
+                    <option value="@((int)status)">@RoomTag(status).Text</option>
+                }
+            </select>
+        </div>
+    }
+    <p class="text-muted">Đổi giá ở đây chỉ áp dụng cho hợp đồng lập sau này, không đổi giá của khách đang thuê.</p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Quay lại</a>
     </div>
-
-    <button type="submit" class="btn btn-primary">Lưu</button>
-    <a asp-action="Index" class="btn btn-secondary">Hủy</a>
 </form>

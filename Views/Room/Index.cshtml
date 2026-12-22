@@ -1,49 +1,73 @@
-﻿@model List<NhaTroManagement.Models.Entities.Room>
+﻿@model List<RoomListItem>
 @{
-    ViewData["Title"] = "Danh sách phòng";
+    ViewData["Title"] = "Phòng";
+    var filters = new (string Key, string Label, RoomStatus? Status)[]
+    {
+        ("", "Tất cả", null), ("dang-thue", "Đang thuê", RoomStatus.DangThue),
+        ("trong", "Trống", RoomStatus.Trong), ("dang-sua", "Đang sửa", RoomStatus.DangSuaChua),
+        ("ngung", "Ngừng sử dụng", RoomStatus.NgungSuDung)
+    };
+    var retired = Model.Count(r => r.Status == RoomStatus.NgungSuDung);
+    var selected = filters.FirstOrDefault(f => f.Key == (string?)Context.Request.Query["loc"]);
+    var rooms = selected.Status.HasValue ? Model.Where(r => r.Status == selected.Status).ToList() : Model.Where(r => r.Status != RoomStatus.NgungSuDung).ToList();
 }
 
-<h3>Danh sách phòng</h3>
+<div class="page-head">
+    <h1 class="page-title">Phòng</h1>
+    <a class="btn btn-primary" asp-action="Create">Thêm phòng</a>
+</div>
+<partial name="_Alerts" />
 
-@if (TempData["Success"] != null)
+@if (Model.Count == 0)
 {
-    <div class="alert alert-success">@TempData["Success"]</div>
+    <div class="empty"><p>Chưa có phòng nào.</p></div>
+    return;
 }
 
-<a asp-action="Create" class="btn btn-primary mb-3">+ Thêm phòng</a>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Mã phòng</th>
-            <th>Diện tích (m²)</th>
-            <th>Giá thuê niêm yết</th>
-            <th>Trạng thái</th>
-            <th></th>
-        </tr>
-    </thead>
+<nav class="tabs" aria-label="Lọc theo tình trạng">
+    @foreach (var f in filters.Where(f => f.Status != RoomStatus.NgungSuDung || retired > 0))
+    {
+        var count = f.Status.HasValue ? Model.Count(r => r.Status == f.Status) : Model.Count - retired;
+        <a asp-action="Index" asp-route-loc="@(f.Key == "" ? null : f.Key)" aria-current="@(f.Status == selected.Status ? "true" : null)">@f.Label (@count)</a>
+    }
+</nav>
+<table class="table table-stack" id="bang-phong">
+    <thead><tr><th scope="col">Phòng</th><th scope="col">Khách thuê</th><th scope="col" class="is-money">Diện tích</th><th scope="col" class="is-money">Giá thuê</th><th scope="col">Hợp đồng</th><th scope="col" class="is-money">Còn nợ</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
     <tbody>
-        @foreach (var room in Model)
+        @foreach (var item in rooms)
         {
+            var contractTag = item.Contract != null ? ContractTag(item.Contract) : null;
             <tr>
-                <td>@room.RoomCode</td>
-                <td>@room.Area</td>
-                <td>@room.BaseRent.ToString("N0") đ</td>
-                <td>
-                    @{
-                        var (badgeClass, label) = room.Status switch
-                        {
-                            NhaTroManagement.Models.Entities.RoomStatus.Trong => ("bg-success", "Trống"),
-                            NhaTroManagement.Models.Entities.RoomStatus.DangThue => ("bg-warning text-dark", "Đang thuê"),
-                            _ => ("bg-danger", "Đang sửa chữa")
-                        };
+                <th scope="row" class="is-lead"><a class="@PlateClass(item.Room.RoomCode, item.Status) plate-sm" asp-action="Details" asp-route-id="@item.Room.Id" aria-label="Xem phòng @item.Room.RoomCode"><span>@item.Room.RoomCode</span></a></th>
+                <td data-label="Khách">
+                    @if (item.Contract != null)
+                    {
+                        <a class="text-reset" asp-controller="Tenant" asp-action="Details" asp-route-id="@item.Contract.TenantId">@item.Contract.Tenant?.FullName</a>
                     }
-                    <span class="badge @badgeClass">@label</span>
+                    else
+                    {
+                        <span class="text-muted">@(item.Status == RoomStatus.DangThue ? "Chưa có hợp đồng" : RoomTag(item.Status).Text)</span>
+                    }
                 </td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@room.Id" class="btn btn-sm btn-secondary">Sửa</a>
+                <td class="is-money" data-label="Diện tích">@item.Room.Area.ToString("0.##") m²</td>
+                <td class="is-money" data-label="Giá thuê">@((item.Contract?.CurrentRentPrice ?? item.Room.BaseRent).ToString("N0"))</td>
+                <td class="@(contractTag == null ? "is-empty" : null)" data-label="Hợp đồng">@if (contractTag != null) {<span class="tag @contractTag.Class">@contractTag.Text</span>}</td>
+                <td class="is-money @(item.Debt > 0 ? "text-danger" : "is-empty")" data-label="Còn nợ">@(item.Debt > 0 ? item.Debt.ToString("N0") : "")</td>
+                <td class="is-action">
+                    @if (item.Status == RoomStatus.Trong)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" asp-controller="Contract" asp-action="Create" asp-route-roomId="@item.Room.Id" aria-label="Lập hợp đồng @item.Room.RoomCode">Lập hợp đồng</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-sm btn-secondary" asp-action="Details" asp-route-id="@item.Room.Id" aria-label="Xem phòng @item.Room.RoomCode">Xem</a>
+                    }
                 </td>
             </tr>
         }
     </tbody>
 </table>
+@if (rooms.Count == 0)
+{
+    <p>Không có phòng nào thuộc nhóm này.</p>
+}

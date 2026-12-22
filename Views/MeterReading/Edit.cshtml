@@ -1,0 +1,87 @@
+﻿@model MeterAdjustInput
+@{
+    var r = Model.Reading!;
+    var room = r.Contract?.Room?.RoomCode;
+    ViewData["Title"] = $"Sửa chỉ số phòng {room}";
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index" asp-route-period="@r.Period">Điện nước</a></li><li class="breadcrumb-item active" aria-current="page">Sửa chỉ số phòng @room</li></ol>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Sửa chỉ số @PeriodName(r.Period), phòng @room</h1>
+        <p class="page-lead">@r.Contract?.Tenant?.FullName, ghi ngày @r.RecordedAt.ToString("dd/MM/yyyy").</p>
+    </div>
+</div>
+<partial name="_Alerts" />
+
+@if (Model.Blocker != null)
+{
+    <div class="alert alert-warning" role="alert">@Model.Blocker</div>
+    <p><a class="btn btn-secondary" asp-action="Index" asp-route-period="@r.Period">Về trang điện nước</a></p>
+}
+else
+{
+    <form asp-action="Edit" method="post" class="form-narrow">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <table class="table table-stack">
+            <thead><tr><th scope="col"><span class="visually-hidden">Đồng hồ</span></th><th scope="col" class="is-money">Số cũ</th><th scope="col" class="is-money">Số mới</th></tr></thead>
+            <tbody>
+                @foreach (var (name, oldFor, newFor, oldValue) in new[] { ("Điện", "ElectricityOld", "ElectricityNew", r.ElectricityOld), ("Nước", "WaterOld", "WaterNew", r.WaterOld) })
+                {
+                    <tr>
+                        <th scope="row" class="is-lead">@name</th>
+                        <td class="is-money" data-label="Số cũ">
+                            @if (Model.CanEditOld)
+                            {
+                                <input name="@oldFor" type="number" step="0.01" min="0" class="form-control form-control-sm meter-input d-inline-block" value="@Invariant(name == "Điện" ? Model.ElectricityOld : Model.WaterOld)" aria-label="Số @name.ToLower() cũ" />
+                            }
+                            else
+                            {
+                                <input type="hidden" name="@oldFor" value="@Invariant(oldValue)" />
+                                @oldValue.ToString("0.##")
+                            }
+                        </td>
+                        <td class="is-money" data-label="Số mới"><input name="@newFor" type="number" step="0.01" min="0" class="form-control form-control-sm meter-input d-inline-block" value="@Invariant(name == "Điện" ? Model.ElectricityNew : Model.WaterNew)" aria-label="Số @name.ToLower() mới" required /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.CanEditOld)
+        {
+            <p class="form-text">Số cũ nối từ chỉ số kỳ trước của phòng nên không sửa ở đây.</p>
+        }
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label"></label>
+            <input asp-for="Reason" class="form-control" autocomplete="off" placeholder="Ví dụ đọc nhầm số 7 thành 1" />
+            <span asp-validation-for="Reason" class="text-danger"></span>
+        </div>
+        <div class="toolbar">
+            <button type="submit" class="btn btn-primary">Lưu chỉ số đã sửa</button>
+            <a class="btn btn-secondary" asp-action="Index" asp-route-period="@r.Period">Thôi</a>
+        </div>
+    </form>
+}
+
+@if (r.Adjustments.Count > 0)
+{
+    <section class="section" aria-labelledby="da-sua">
+        <h2 class="section-title" id="da-sua">Các lần đã sửa</h2>
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Ngày sửa</th><th scope="col">Số trước khi sửa</th><th scope="col">Lý do</th></tr></thead>
+            <tbody>
+                @foreach (var a in r.Adjustments.OrderByDescending(a => a.CreatedAt))
+                {
+                    <tr>
+                        <th scope="row" class="is-lead">@a.CreatedAt.ToString("dd/MM/yyyy HH:mm")</th>
+                        <td data-label="Số trước khi sửa">Điện @a.OldElectricityOld.ToString("0.##") đến @a.OldElectricityNew.ToString("0.##"), nước @a.OldWaterOld.ToString("0.##") đến @a.OldWaterNew.ToString("0.##")</td>
+                        <td data-label="Lý do">@a.Reason</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/billing.css" asp-append-version="true" />
+}

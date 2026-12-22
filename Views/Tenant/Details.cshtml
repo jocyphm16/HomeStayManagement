@@ -1,0 +1,95 @@
+﻿@model TenantDetailsViewModel
+@{
+    ViewData["Title"] = Model.Tenant.FullName;
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Khách thuê</a></li><li class="breadcrumb-item active" aria-current="page">@Model.Tenant.FullName</li></ol>
+<div class="page-head">
+    <h1 class="page-title">@Model.Tenant.FullName</h1>
+    <div class="toolbar">
+        @if (Model.Contract == null && Model.LivingWith == null)
+        {
+            <a class="btn btn-primary" asp-controller="Contract" asp-action="Create" asp-route-tenantId="@Model.Tenant.Id">Lập hợp đồng</a>
+        }
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Tenant.Id">Sửa thông tin</a>
+    </div>
+</div>
+<partial name="_Alerts" />
+
+<div class="split">
+    <section aria-label="Thông tin">
+        <dl class="facts num">
+            <dt>Điện thoại</dt><dd>@if (string.IsNullOrEmpty(Model.Tenant.Phone)) {<text>Chưa có</text>} else {<a href="tel:@Model.Tenant.Phone">@Model.Tenant.Phone</a>}</dd>
+            <dt>CCCD</dt><dd>@(string.IsNullOrEmpty(Model.Tenant.IdentityCardNumber) ? "Chưa có" : Model.Tenant.IdentityCardNumber)</dd>
+            <dt>Đang ở</dt><dd>@if (Model.Room != null) {<a class="room-code" asp-controller="Contract" asp-action="Details" asp-route-id="@((Model.Contract ?? Model.LivingWith)!.Id)">@Model.Room.RoomCode</a>@if (Model.Contract == null) {<span class="cell-note d-block">ở cùng @Model.LivingWith!.Tenant?.FullName</span>}} else {<text>Không ở phòng nào</text>}</dd>
+            <dt>Còn nợ</dt><dd class="@(Model.Debt > 0 ? "text-danger" : null)">@Money(Model.Debt)</dd>
+        </dl>
+    </section>
+    @if (Model.UnpaidInvoices.Count > 0)
+    {
+        <section aria-labelledby="con-no">
+            <h2 class="section-title mb-2" id="con-no">Hóa đơn chưa thu đủ</h2>
+            <dl class="facts num">
+                @foreach (var invoice in Model.UnpaidInvoices)
+                {
+                    var tag = InvoiceTag(invoice);
+                    <dt><a asp-controller="Invoice" asp-action="Details" asp-route-id="@invoice.Id">@Capitalize(PeriodName(invoice.Period))</a> <span class="tag @tag.Class ms-1">@tag.Text</span></dt><dd>@Money(invoice.TotalAmount - invoice.PaidAmount)</dd>
+                }
+            </dl>
+        </section>
+    }
+</div>
+
+@if (Model.Contracts.Count > 0 || Model.Stays.Count == 0)
+{
+<section class="section" aria-labelledby="lich-su">
+    <h2 class="section-title" id="lich-su">Lịch sử thuê phòng</h2>
+    @if (Model.Contracts.Count == 0)
+    {
+        <p class="text-muted">Khách chưa đứng tên hợp đồng nào.</p>
+    }
+    else
+    {
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Phòng</th><th scope="col">Từ ngày</th><th scope="col">Đến ngày</th><th scope="col" class="is-money">Giá thuê</th><th scope="col">Tình trạng</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+            <tbody>
+                @foreach (var c in Model.Contracts)
+                {
+                    var t = ContractTag(c);
+                    <tr>
+                        <th scope="row" class="is-lead"><a class="room-code" asp-controller="Room" asp-action="Details" asp-route-id="@c.RoomId">@c.Room?.RoomCode</a></th>
+                        <td data-label="Từ ngày">@c.StartDate.ToString("dd/MM/yyyy")</td>
+                        <td data-label="Đến ngày">@((c.ActualEndDate ?? c.EndDate)?.ToString("dd/MM/yyyy") ?? "Không thời hạn")</td>
+                        <td class="is-money" data-label="Giá thuê">@c.CurrentRentPrice.ToString("N0")</td>
+                        <td data-label="Tình trạng"><span class="tag @t.Class">@t.Text</span></td>
+                        <td class="is-action"><a class="btn btn-sm btn-secondary" asp-controller="Contract" asp-action="Details" asp-route-id="@c.Id">Xem</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+}
+
+@if (Model.Stays.Count > 0)
+{
+    <section class="section" aria-labelledby="o-cung">
+        <h2 class="section-title" id="o-cung">Các lần ở cùng người khác</h2>
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Phòng</th><th scope="col">Người đứng tên</th><th scope="col">Từ ngày</th><th scope="col">Đến ngày</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+            <tbody>
+                @foreach (var stay in Model.Stays)
+                {
+                    var end = stay.MoveOutDate ?? stay.Contract?.ActualEndDate;
+                    <tr>
+                        <th scope="row" class="is-lead"><span class="room-code">@stay.Contract?.Room?.RoomCode</span></th>
+                        <td data-label="Người đứng tên">@stay.Contract?.Tenant?.FullName</td>
+                        <td data-label="Từ ngày">@stay.MoveInDate.ToString("dd/MM/yyyy")</td>
+                        <td data-label="Đến ngày">@(end?.ToString("dd/MM/yyyy") ?? "Đang ở")</td>
+                        <td class="is-action"><a class="btn btn-sm btn-secondary" asp-controller="Contract" asp-action="Details" asp-route-id="@stay.ContractId">Xem hợp đồng</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}

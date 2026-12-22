@@ -1,29 +1,39 @@
-﻿@model NhaTroManagement.Models.ViewModels.ContractRenewViewModel
+﻿@model ContractRenewViewModel
 @{
     ViewData["Title"] = "Gia hạn hợp đồng";
+    var c = Model.Contract!;
 }
 
-<h3>Gia hạn hợp đồng</h3>
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hợp đồng</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.ContractId">Phòng @c.Room?.RoomCode</a></li><li class="breadcrumb-item active" aria-current="page">Gia hạn</li></ol>
+<div class="page-head"><div><h1 class="page-title">Gia hạn hợp đồng phòng @c.Room?.RoomCode</h1><p class="page-lead">Đang hết hạn @(c.EndDate?.ToString("dd/MM/yyyy") ?? "không thời hạn"), giá thuê @Money(c.CurrentRentPrice).</p></div></div>
 
-<div class="alert alert-info">
-    Gia hạn sẽ chỉ cập nhật ngày kết thúc mới. Tiền cọc và số dư tạm ứng hiện tại sẽ được <strong>giữ nguyên</strong>, không thay đổi.
-</div>
-
-<form asp-action="Renew" method="post" style="max-width: 500px;">
+<form asp-action="Renew" method="post" class="form-narrow">
     <input type="hidden" asp-for="ContractId" />
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="mb-3">
         <label asp-for="NewEndDate" class="form-label"></label>
         <input asp-for="NewEndDate" class="form-control" />
         <span asp-validation-for="NewEndDate" class="text-danger"></span>
     </div>
-
     <div class="mb-3">
         <label asp-for="NewRentPrice" class="form-label"></label>
-        <input asp-for="NewRentPrice" class="form-control" placeholder="Bỏ trống nếu giữ nguyên giá cũ" />
+        <input asp-for="NewRentPrice" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" />
+        <span asp-validation-for="NewRentPrice" class="text-danger"></span>
     </div>
-
-    <button type="submit" class="btn btn-primary">Xác nhận gia hạn</button>
-    <a asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-secondary">Hủy</a>
+    <div class="mb-3">
+        <label asp-for="RentEffectiveDate" class="form-label"></label>
+        <input asp-for="RentEffectiveDate" class="form-control" aria-describedby="goi-y-ngay" />
+        <div class="form-text" id="goi-y-ngay">Bỏ trống thì giá mới tính từ sau ngày hết hạn cũ. Giá mới áp dụng từ tháng đầu tiên bắt đầu vào hoặc sau ngày này, không tách hai giá trong một tháng.</div>
+        <span asp-validation-for="RentEffectiveDate" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Note" class="form-label"></label>
+        <input asp-for="Note" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Note" class="text-danger"></span>
+    </div>
+    <p class="text-muted">Tiền cọc và tạm ứng giữ nguyên. Nếu khách đã báo không gia hạn, gia hạn sẽ ngừng trừ tạm ứng từ hóa đơn kế tiếp.</p>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Gia hạn</button>
+        <a asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-secondary">Quay lại</a>
+    </div>
 </form>

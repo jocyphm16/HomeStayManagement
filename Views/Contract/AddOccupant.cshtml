@@ -1,0 +1,64 @@
+﻿@model OccupantAddViewModel
+@{
+    ViewData["Title"] = "Thêm người ở cùng";
+    var c = Model.Contract!;
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hợp đồng</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.ContractId">Phòng @c.Room?.RoomCode</a></li><li class="breadcrumb-item active" aria-current="page">Thêm người ở cùng</li></ol>
+<div class="page-head"><div><h1 class="page-title">Thêm người ở cùng</h1><p class="page-lead">Phòng @c.Room?.RoomCode, @c.Tenant?.FullName đứng tên.</p></div></div>
+
+<form asp-action="AddOccupant" method="post" class="form-narrow">
+    <input type="hidden" asp-for="ContractId" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    @if (Model.Tenants.Count > 0)
+    {
+        <div class="mb-3">
+            <label asp-for="TenantId" class="form-label"></label>
+            <select asp-for="TenantId" class="form-select">
+                <option value="">Người mới, nhập bên dưới</option>
+                @foreach (var t in Model.Tenants)
+                {
+                    <option value="@t.Id">@t.FullName@(string.IsNullOrEmpty(t.Phone) ? "" : ", " + t.Phone)</option>
+                }
+            </select>
+        </div>
+    }
+    <fieldset class="mb-3" id="nguoi-moi">
+        <legend class="section-title mb-2">Người mới</legend>
+        <div class="mb-3">
+            <label asp-for="FullName" class="form-label"></label>
+            <input asp-for="FullName" class="form-control" autocomplete="off" />
+            <span asp-validation-for="FullName" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Phone" class="form-label"></label>
+            <input asp-for="Phone" type="tel" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Phone" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="IdentityCardNumber" class="form-label"></label>
+            <input asp-for="IdentityCardNumber" inputmode="numeric" class="form-control" autocomplete="off" />
+            <span asp-validation-for="IdentityCardNumber" class="text-danger"></span>
+        </div>
+    </fieldset>
+    <div class="mb-3">
+        <label asp-for="MoveInDate" class="form-label"></label>
+        <input asp-for="MoveInDate" class="form-control" />
+        <span asp-validation-for="MoveInDate" class="text-danger"></span>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Thêm người ở cùng</button>
+        <a asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-secondary">Quay lại</a>
+    </div>
+</form>
+@section Scripts {
+    <script>
+        (function () {
+            const pick = document.querySelector('[name="TenantId"]'), group = document.getElementById('nguoi-moi');
+            if (!pick) return;
+            function toggle() { group.hidden = pick.value !== ''; }
+            pick.addEventListener('change', toggle);
+            toggle();
+        })();
+    </script>
+}

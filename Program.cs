@@ -1,9 +1,12 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using NhaTroManagement.Data;
-using NhaTroManagement.Models.Entities;
+using NhaTroManagement.Helpers;
 using NhaTroManagement.Repositories.Implementations;
 using NhaTroManagement.Repositories.Interfaces;
 using NhaTroManagement.Services.Implementations;
@@ -16,16 +19,30 @@ namespace NhaTroManagement
         public static void Main(string[] args)
         {
             QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
+            // Cố định kiểu Việt Nam (3.500.000) để máy cá nhân và máy chủ Linux hiển thị, đọc số giống nhau
+            var culture = new CultureInfo("vi-VN");
+            CultureInfo.DefaultThreadCurrentCulture = culture;
+            CultureInfo.DefaultThreadCurrentUICulture = culture;
+
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-            builder.Services.AddControllersWithViews();
-
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+                options.UseNpgsql(PostgresConnection.Normalize(
+                    builder.Configuration.GetConnectionString("DefaultConnection"))));
+
+            // Lưu khóa ký cookie vào database: máy chủ khởi động lại thì không phải đăng nhập lại
+            builder.Services.AddDataProtection().SetApplicationName("NhaTroManagement");
+            builder.Services.AddOptions<KeyManagementOptions>()
+                .Configure<IServiceScopeFactory>((options, scopeFactory) =>
+                    options.XmlRepository = new DatabaseXmlRepository(scopeFactory));
+
+            // Register MVC with a global authorize filter
             builder.Services.AddControllersWithViews(options =>
             {
                 options.Filters.Add(new AuthorizeFilter());
+                options.Filters.Add(new RequirePasswordChangeFilter());
             });
 
             // Đăng ký Cookie Authentication
@@ -35,6 +52,7 @@ namespace NhaTroManagement
                     options.LoginPath = "/Account/Login";
                     options.AccessDeniedPath = "/Account/Login";
                     options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                    options.Events.OnValidatePrincipal = SignInCookie.ValidateAsync;
                 });
 
             // Đăng ký Repository & Service (Dependency Injection)
@@ -46,8 +64,19 @@ namespace NhaTroManagement
             builder.Services.AddScoped<ITenantService, TenantService>();
             builder.Services.AddScoped<IContractRepository, ContractRepository>();
             builder.Services.AddScoped<IContractService, ContractService>();
-            builder.Services.AddScoped<ISystemSettingsRepository, SystemSettingsRepository>();
-            builder.Services.AddScoped<ISystemSettingsService, SystemSettingsService>();
+            builder.Services.AddScoped<IHeldMoneyService, HeldMoneyService>();
+            builder.Services.AddScoped<IOccupantService, OccupantService>();
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            builder.Services.AddScoped<IAssetRepository, AssetRepository>();
+            builder.Services.AddScoped<IAssetService, AssetService>();
+            builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
+            builder.Services.AddScoped<IHandoverService, HandoverService>();
+            builder.Services.AddScoped<IRepairRepository, RepairRepository>();
+            builder.Services.AddScoped<IRepairService, RepairService>();
+            builder.Services.AddScoped<IServiceTypeRepository, ServiceTypeRepository>();
+            builder.Services.AddScoped<IServiceTypeService, ServiceTypeService>();
+            builder.Services.AddScoped<IPropertyRepository, PropertyRepository>();
+            builder.Services.AddScoped<IPropertyService, PropertyService>();
             builder.Services.AddScoped<IMeterReadingRepository, MeterReadingRepository>();
             builder.Services.AddScoped<IMeterReadingService, MeterReadingService>();
             builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
@@ -58,37 +87,7 @@ namespace NhaTroManagement
 
 
             var app = builder.Build();
-            using (var scope = app.Services.CreateScope())
-            {
-                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                //sprint 1
-                if (!db.Users.Any())
-                {
-                    var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<User>();
-                    var admin = new User
-                    {
-                        Username = "admin",
-                        FullName = "Chủ nhà trọ",
-                        IsActive = true
-                    };
-                    admin.PasswordHash = hasher.HashPassword(admin, "Admin@123");
-                    db.Users.Add(admin);
-                    db.SaveChanges();
-                }
-
-                //sprint 5:
-                if (!db.SystemSettings.Any())
-                {
-                    db.SystemSettings.Add(new SystemSettings
-                    {
-                        ElectricityUnitPrice = 3800,   // BR-01: đã chốt ở Phase 1
-                        WaterUnitPrice = 15000,        // Giá tạm, chị chủ tự sửa lại đúng giá thật ở màn hình Settings
-                        FixedServiceFee = 150000       // BR-03: đã chốt ở Phase 1
-                    });
-                    db.SaveChanges();
-                }
-
-            }
+            DatabaseSeeder.Run(app);
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())

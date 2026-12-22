@@ -1,0 +1,74 @@
+﻿@model ServiceTypeInput
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Thêm dịch vụ" : $"Sửa {Model.Name}";
+    var types = new[]
+    {
+        (ServiceChargeType.TheoPhong, "Theo phòng", "Mỗi phòng một khoản mỗi tháng, ví dụ phí vệ sinh"),
+        (ServiceChargeType.TheoNguoi, "Theo số người ở", "Nhân với số người ở vào ngày chốt chỉ số, gồm người đứng tên"),
+        (ServiceChargeType.TheoSoLuong, "Theo số lượng", "Nhân với số lượng ghi khi thêm cho hợp đồng, ví dụ số xe gửi")
+    };
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Dịch vụ</a></li><li class="breadcrumb-item active" aria-current="page">@(isNew ? "Thêm dịch vụ" : Model.Name)</li></ol>
+<div class="page-head"><div><h1 class="page-title">@ViewData["Title"]</h1>@if (!isNew) {<p class="page-lead">Muốn đổi giá thì dùng mục Đổi giá ở trang dịch vụ, để giữ đúng giá trong các hóa đơn cũ.</p>}</div></div>
+
+<form asp-action="Save" method="post" class="form-narrow">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="IsMetered" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" autocomplete="off" placeholder="Ví dụ Gửi xe, Internet" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    @if (Model.IsMetered)
+    {
+        <input type="hidden" asp-for="ChargeType" />
+        <p>Cách tính: theo số trên đồng hồ của phòng.</p>
+    }
+    else
+    {
+        <fieldset class="mb-3">
+            <legend class="form-label">Cách tính</legend>
+            <div class="choice choice-stack">
+                @foreach (var (value, name, hint) in types)
+                {
+                    <label class="form-check"><input class="form-check-input" type="radio" asp-for="ChargeType" value="@value" /> <span>@name <span class="cell-note d-block">@hint</span></span></label>
+                }
+            </div>
+        </fieldset>
+    }
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Unit" class="form-label"></label>
+            <input asp-for="Unit" class="form-control" autocomplete="off" placeholder="@(Model.IsMetered ? "số" : "phòng, người, xe")" />
+            <span asp-validation-for="Unit" class="text-danger"></span>
+        </div>
+    </div>
+    @if (isNew)
+    {
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Price" class="form-label"></label>
+                <input asp-for="Price" asp-format="{0:#,0.##}" type="text" inputmode="numeric" class="form-control num" />
+                <span asp-validation-for="Price" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="EffectiveDate" class="form-label"></label>
+                <input asp-for="EffectiveDate" class="form-control" />
+            </div>
+        </div>
+    }
+    @if (!Model.IsMetered)
+    {
+        <div class="mb-3">
+            <label class="form-check"><input class="form-check-input" type="checkbox" asp-for="AutoAddToNewContracts" /> Tự thêm vào hợp đồng mới</label>
+            <p class="form-text">Hợp đồng đang thuê không tự có; thêm ở trang dịch vụ hoặc trang hợp đồng.</p>
+        </div>
+    }
+    <div class="toolbar">
+        <button type="submit" class="btn btn-primary">@(isNew ? "Thêm dịch vụ" : "Lưu")</button>
+        <a class="btn btn-secondary" asp-action="@(isNew ? "Index" : "Details")" asp-route-id="@(isNew ? null : Model.Id)">Thôi</a>
+    </div>
+</form>

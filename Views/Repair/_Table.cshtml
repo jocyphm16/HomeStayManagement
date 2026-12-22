@@ -1,0 +1,26 @@
+﻿@model List<Repair>
+@{
+    var hideRoom = ViewData["HideRoom"] is true;
+}
+<table class="table table-stack" id="bang-sua-chua">
+    <thead><tr><th scope="col">Ngày báo</th>@if (!hideRoom) {<th scope="col">Phòng</th>}<th scope="col">Việc</th><th scope="col">Thợ, lịch hẹn</th><th scope="col" class="is-money">Chi phí</th><th scope="col">Tình trạng</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            var tag = RepairTag(r);
+            var cost = r.ActualCost ?? r.EstimatedCost;
+            <tr data-room="@r.Room?.RoomCode">
+                <th scope="row" class="is-lead"><span>@r.ReportedDate.ToString("dd/MM/yyyy")@if (!hideRoom) {<span class="room-code d-md-none ms-2">@r.Room?.RoomCode</span>}</span></th>
+                @if (!hideRoom)
+                {
+                    <td class="d-none d-md-table-cell"><a class="room-code" asp-controller="Room" asp-action="Details" asp-route-id="@r.RoomId">@r.Room?.RoomCode</a></td>
+                }
+                <td data-label="Việc"><span>@r.Title@if (r.Kind == RepairKind.LapThem) {<span class="cell-note d-block">Đồ mới: @r.NewAssetName</span>} else if (r.Asset != null) {<span class="cell-note d-block">@r.Asset.Name</span>}</span></td>
+                <td class="@(r.WorkerName == null && r.ScheduledDate == null ? "is-empty" : null)" data-label="Thợ"><span>@r.WorkerName@if (r.ScheduledDate.HasValue && r.Status != RepairStatus.HoanThanh) {<span class="cell-note d-block">hẹn @r.ScheduledDate.Value.ToString("dd/MM/yyyy")</span>}</span></td>
+                <td class="is-money @(cost == null ? "is-empty" : null)" data-label="Chi phí"><span>@cost?.ToString("N0")@if (r.Status == RepairStatus.HoanThanh && r.ActualCost > 0) {<span class="cell-note d-block">@PayerName(r.Payer)</span>} else if (r.ActualCost == null && r.EstimatedCost != null) {<span class="cell-note d-block">dự kiến</span>}</span></td>
+                <td data-label="Tình trạng"><span class="tag @tag.Class">@tag.Text</span></td>
+                <td class="is-action"><a class="btn btn-sm btn-secondary" asp-controller="Repair" asp-action="Details" asp-route-id="@r.Id" aria-label="Xem việc @r.Title">Xem</a></td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,21 +1,14 @@
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NhaTroManagement.Models;
 using System.Diagnostics;
 
 namespace NhaTroManagement.Controllers
 {
+    // Chỉ còn trang báo lỗi
+    [AllowAnonymous]
     public class HomeController : Controller
     {
-        public IActionResult Index()
-        {
-            return View();
-        }
-
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

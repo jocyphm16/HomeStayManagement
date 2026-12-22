@@ -1,49 +1,43 @@
-﻿@model List<NhaTroManagement.Models.Entities.Contract>
+﻿@model List<Contract>
 @{
-    ViewData["Title"] = "Danh sách hợp đồng";
+    ViewData["Title"] = "Hợp đồng";
+    var filter = Context.Request.Query["loc"].ToString();
+    var showEnded = filter == "da-ket-thuc";
+    var active = Model.Where(c => c.Status == ContractStatus.Active).OrderBy(c => c.EndDate ?? DateTime.MaxValue).ToList();
+    var expiring = active.Where(c => DaysLeft(c) <= ExpiryWarningDays).ToList();
+    var ended = Model.Where(c => c.Status == ContractStatus.Ended).OrderByDescending(c => c.ActualEndDate).ToList();
+    var shown = showEnded ? ended : filter == "sap-het-han" ? expiring : active;
 }
 
-<h3>Danh sách hợp đồng</h3>
+<div class="page-head">
+    <h1 class="page-title">Hợp đồng</h1>
+    <a class="btn btn-primary" asp-action="Create">Lập hợp đồng</a>
+</div>
+<partial name="_Alerts" />
 
-@if (TempData["Success"] != null)
+<nav class="tabs" aria-label="Lọc hợp đồng">
+    <a asp-action="Index" aria-current="@(filter is "da-ket-thuc" or "sap-het-han" ? null : "true")">Đang hiệu lực (@active.Count)</a>
+    <a asp-action="Index" asp-route-loc="sap-het-han" aria-current="@(filter == "sap-het-han" ? "true" : null)">Sắp hết, quá hạn (@expiring.Count)</a>
+    <a asp-action="Index" asp-route-loc="da-ket-thuc" aria-current="@(showEnded ? "true" : null)">Đã kết thúc (@ended.Count)</a>
+</nav>
+@if (shown.Count == 0)
 {
-    <div class="alert alert-success">@TempData["Success"]</div>
+    <div class="sheet empty"><p>@(showEnded ? "Chưa có hợp đồng nào kết thúc." : filter == "sap-het-han" ? $"Không có hợp đồng nào hết hạn trong {ExpiryWarningDays} ngày tới." : "Chưa có hợp đồng nào đang hiệu lực.")</p></div>
+    return;
 }
-
-<a asp-action="Create" class="btn btn-primary mb-3">+ Tạo hợp đồng</a>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Phòng</th>
-            <th>Người thuê</th>
-            <th>Ngày bắt đầu</th>
-            <th>Giá thuê</th>
-            <th>Trạng thái</th>
-            <th></th>
-        </tr>
-    </thead>
+<table class="table table-stack">
+    <thead><tr><th scope="col">Phòng</th><th scope="col">Bắt đầu</th><th scope="col">@(showEnded ? "Trả phòng" : "Hết hạn")</th><th scope="col" class="is-money">Giá thuê</th><th scope="col">Tình trạng</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
     <tbody>
-        @foreach (var c in Model)
+        @foreach (var c in shown)
         {
+            var tag = ContractTag(c);
             <tr>
-                <td>@c.Room?.RoomCode</td>
-                <td>@c.Tenant?.FullName</td>
-                <td>@c.StartDate.ToString("dd/MM/yyyy")</td>
-                <td>@c.RentPrice.ToString("N0") đ</td>
-                <td>
-                    @if (c.Status == NhaTroManagement.Models.Entities.ContractStatus.Active)
-                    {
-                        <span class="badge bg-success">Đang hiệu lực</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">Đã kết thúc</span>
-                    }
-                </td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-secondary">Chi tiết</a>
-                </td>
+                <th scope="row" class="is-lead"><span><a class="room-code" asp-controller="Room" asp-action="Details" asp-route-id="@c.RoomId">@c.Room?.RoomCode</a> <span class="d-md-block">@c.Tenant?.FullName</span></span></th>
+                <td data-label="Bắt đầu">@c.StartDate.ToString("dd/MM/yyyy")</td>
+                <td data-label="@(showEnded ? "Trả phòng" : "Hết hạn")">@((showEnded ? c.ActualEndDate : c.EndDate)?.ToString("dd/MM/yyyy") ?? "Không thời hạn")</td>
+                <td class="is-money" data-label="Giá thuê">@c.CurrentRentPrice.ToString("N0")</td>
+                <td data-label="Tình trạng"><span><span class="tag @tag.Class">@tag.Text</span>@if (c.Status == ContractStatus.Active && c.RenewalStatus == ContractRenewalStatus.NotRenewing) {<span class="cell-note d-block">Khách không gia hạn</span>}</span></td>
+                <td class="is-action"><a class="btn btn-sm btn-secondary" asp-action="Details" asp-route-id="@c.Id" aria-label="Xem hợp đồng @c.Room?.RoomCode">Xem</a></td>
             </tr>
         }
     </tbody>

@@ -1,52 +1,133 @@
-﻿@model List<NhaTroManagement.Models.Entities.Invoice>
+﻿@model InvoiceLedgerViewModel
 @{
-    ViewData["Title"] = "Danh sách hóa đơn";
+    ViewData["Title"] = "Hóa đơn " + PeriodName(Model.Period);
 }
 
-<h3>Danh sách hóa đơn</h3>
-
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-
-<a asp-action="Preview" class="btn btn-primary mb-3">+ Tạo hóa đơn kỳ mới</a>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Kỳ</th>
-            <th>Phòng</th>
-            <th>Người thuê</th>
-            <th>Tổng tiền</th>
-            <th>Đã thu</th>
-            <th>Trạng thái</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var inv in Model)
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Sổ @PeriodName(Model.Period)</h1>
+        @if (Model.InvoiceCount > 0)
         {
-            <tr>
-                <td>@inv.Period</td>
-                <td>@inv.Contract?.Room?.RoomCode</td>
-                <td>@inv.Contract?.Tenant?.FullName</td>
-                <td>@inv.TotalAmount.ToString("N0")đ</td>
-                <td>@inv.PaidAmount.ToString("N0")đ</td>
-                <td>
-                    @{
-                        var (cls, label) = inv.Status switch
-                        {
-                            NhaTroManagement.Models.Entities.InvoiceStatus.DaThuDu => ("bg-success", "Đã thu đủ"),
-                            NhaTroManagement.Models.Entities.InvoiceStatus.ThuMotPhan => ("bg-warning text-dark", "Thu một phần"),
-                            NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled => ("bg-secondary", "Đã hủy"),
-                            _ => ("bg-danger", "Chưa thu")
-                        };
-                    }
-                    <span class="badge @cls">@label</span>
-                </td>
-                <td><a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-secondary">Chi tiết</a></td>
-            </tr>
+            <p class="page-lead num">Đã thu @Money(Model.Collected). Còn phải thu @Money(Model.Remaining + Model.OldDebt)@(Model.OldDebt > 0 ? $", trong đó {Money(Model.OldDebt)} là nợ các tháng trước" : "").</p>
         }
-    </tbody>
-</table>
+    </div>
+    <div class="toolbar">
+        <a class="btn btn-secondary" asp-controller="Payment" asp-action="Index" asp-route-period="@Model.Period">Các lần thu tiền</a>
+        @if (Model.ReadyCount > 0)
+        {
+            <a class="btn btn-primary" asp-action="Preview" asp-route-period="@Model.Period">Lập @Model.ReadyCount hóa đơn</a>
+        }
+        else if (Model.MissingCount > 0)
+        {
+            <a class="btn btn-primary" asp-controller="MeterReading" asp-action="Index" asp-route-period="@Model.Period">Ghi điện nước</a>
+        }
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+<nav class="tabs" aria-label="Chọn tháng">
+    @foreach (var tab in Model.Periods)
+    {
+        <a asp-action="Index" asp-route-period="@tab.Period" aria-current="@(tab.Period == Model.Period ? "true" : null)" class="@(tab.HasDebt ? "has-debt" : null)">@PeriodShort(tab.Period)@(tab.HasDebt ? ", còn nợ" : "")</a>
+    }
+</nav>
+@if (Model.Rows.Count == 0)
+{
+    <div class="sheet empty">
+        <p>Không có phòng nào đang thuê trong @PeriodName(Model.Period).</p>
+        <a class="btn btn-outline-primary" asp-controller="Contract" asp-action="Create">Lập hợp đồng</a>
+    </div>
+}
+else
+{
+    <div class="table-scroll"><table class="table table-stack table-wide">
+        <thead>
+            <tr>
+                <th scope="col">Phòng</th>
+                <th scope="col" class="is-money">Tiền phòng</th>
+                <th scope="col" class="is-money">Điện</th>
+                <th scope="col" class="is-money">Nước</th>
+                <th scope="col" class="is-money">Dịch vụ</th>
+                <th scope="col" class="is-money">Khác</th>
+                <th scope="col" class="is-money">Cộng</th>
+                <th scope="col" class="is-money">Nợ cũ</th>
+                <th scope="col" class="is-money">Đã thu</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <th scope="row" class="is-lead"><span><span class="room-code">@row.RoomCode</span> <span class="d-md-block">@row.TenantName</span></span></th>
+                    @if (row.Invoice is { } invoice)
+                    {
+                        var electricity = row.Item(InvoiceItemType.Electricity);
+                        var water = row.Item(InvoiceItemType.Water);
+                        var remaining = invoice.TotalAmount - invoice.PaidAmount;
+                        var tag = InvoiceTag(invoice);
+                        <td class="is-money is-detail" data-label="Tiền phòng">@((row.Item(InvoiceItemType.Rent)?.Amount ?? 0).ToString("N0"))</td>
+                        <td class="is-money is-detail" data-label="Điện"><span>@((electricity?.Amount ?? 0).ToString("N0"))<span class="cell-note d-block">@((electricity?.Quantity ?? 0).ToString("0.##")) số</span></span></td>
+                        <td class="is-money is-detail" data-label="Nước"><span>@((water?.Amount ?? 0).ToString("N0"))<span class="cell-note d-block">@((water?.Quantity ?? 0).ToString("0.##")) số</span></span></td>
+                        <td class="is-money is-detail" data-label="Dịch vụ">@row.Sum(InvoiceItemType.Service).ToString("N0")</td>
+                        <td class="is-money is-detail" data-label="Khác">@(row.Adjustment == 0 ? "" : row.Adjustment.ToString("N0"))</td>
+                        <td class="is-money" data-label="Cộng"><strong>@invoice.TotalAmount.ToString("N0")</strong></td>
+                        <td class="is-money @(row.OldDebt > 0 ? "text-danger" : "is-empty")" data-label="Nợ cũ">@(row.OldDebt == 0 ? "" : row.OldDebt.ToString("N0"))</td>
+                        <td class="is-money" data-label="Đã thu">@invoice.PaidAmount.ToString("N0")</td>
+                        <td data-label="Trạng thái"><span class="tag @tag.Class">@tag.Text</span></td>
+                        <td class="is-action">
+                            <a class="btn btn-sm @(remaining > 0 ? "btn-primary" : "btn-secondary")" asp-action="Details" asp-route-id="@invoice.Id" aria-label="@(remaining > 0 ? "Thu tiền" : "Xem hóa đơn") @row.RoomCode">@(remaining > 0 ? "Thu tiền" : "Xem")</a>
+                        </td>
+                    }
+                    else
+                    {
+                        <td class="is-empty"></td><td class="is-empty"></td><td class="is-empty"></td><td class="is-empty"></td><td class="is-empty"></td><td class="is-empty"></td>
+                        <td class="is-money @(row.OldDebt > 0 ? "text-danger" : "is-empty")" data-label="Nợ cũ">@(row.OldDebt == 0 ? "" : row.OldDebt.ToString("N0"))</td>
+                        <td class="is-empty"></td>
+                        <td data-label="Trạng thái">@(row.HasReading ? "Chưa lập hóa đơn" : "Chưa có chỉ số")</td>
+                        <td class="is-action">
+                            @if (row.HasReading)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Preview" asp-route-period="@Model.Period" aria-label="Lập hóa đơn @row.RoomCode">Lập hóa đơn</a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="MeterReading" asp-action="Index" asp-route-period="@Model.Period" aria-label="Ghi số @row.RoomCode">Ghi số</a>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+        @if (Model.InvoiceCount > 1)
+        {
+            <tfoot>
+                <tr>
+                    <td colspan="6">Cộng @Model.InvoiceCount hóa đơn</td>
+                    <td class="is-money" data-label="Tháng này">@Model.Billed.ToString("N0")</td>
+                    <td class="is-money" data-label="Nợ cũ">@Model.OldDebt.ToString("N0")</td>
+                    <td class="is-money" data-label="Đã thu">@Model.Collected.ToString("N0")</td>
+                    <td class="is-empty" colspan="2"></td>
+                </tr>
+            </tfoot>
+        }
+    </table></div>
+}
+
+@if (Model.Cancelled.Count > 0)
+{
+    <p class="text-muted">
+        Đã hủy:
+        @foreach (var item in Model.Cancelled)
+        {
+            <a class="me-2" asp-action="Details" asp-route-id="@item.Id">@item.InvoiceCode</a>
+        }
+    </p>
+}
+<form method="get" class="toolbar">
+    <label for="xem-thang">Xem tháng khác</label>
+    <input type="month" id="xem-thang" name="period" value="@Model.Period" class="form-control" style="width: 190px" />
+    <button type="submit" class="btn btn-secondary">Xem</button>
+</form>

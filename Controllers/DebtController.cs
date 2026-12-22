@@ -14,14 +14,7 @@ namespace NhaTroManagement.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var allInvoices = await _invoiceService.GetAllAsync();
-
-            var unpaid = allInvoices
-                .Where(i => i.Status != NhaTroManagement.Models.Entities.InvoiceStatus.DaThuDu
-                            && i.Status != NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
-                .ToList();
-
-            return View(unpaid);
+            return View(await _invoiceService.GetDebtorsAsync());
         }
     }
 }

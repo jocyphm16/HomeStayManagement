@@ -8,27 +8,22 @@ namespace NhaTroManagement.Controllers
     public class InvoiceController : Controller
     {
         private readonly IInvoiceService _invoiceService;
-        private readonly ISystemSettingsService _settingsService;
+        private readonly IPropertyService _propertyService;
 
-        public InvoiceController(IInvoiceService invoiceService, ISystemSettingsService settingsService)
+        public InvoiceController(IInvoiceService invoiceService, IPropertyService propertyService)
         {
             _invoiceService = invoiceService;
-            _settingsService = settingsService;
+            _propertyService = propertyService;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? period)
         {
-            var invoices = await _invoiceService.GetAllAsync();
-            var visibleInvoices = invoices
-                .Where(i => i.Status != NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
-                .ToList();
-            return View(visibleInvoices);
+            return View(await _invoiceService.GetLedgerAsync(DisplayText.PeriodOrCurrent(period)));
         }
 
         public async Task<IActionResult> Preview(string? period)
         {
-            period ??= DateTime.Today.ToString("yyyy-MM");
-            var model = await _invoiceService.PreparePreviewAsync(period);
+            var model = await _invoiceService.PreparePreviewAsync(DisplayText.PeriodOrCurrent(period));
             return View(model);
         }
 
@@ -56,15 +51,15 @@ namespace NhaTroManagement.Controllers
                 return RedirectToAction(nameof(Preview), new { period = model.Period });
             }
 
-            TempData["Success"] = $"Đã tạo {createdCount} hóa đơn cho kỳ {model.Period}";
-            return RedirectToAction(nameof(Index));
+            TempData["Success"] = $"Đã lập {createdCount} hóa đơn {DisplayText.PeriodName(model.Period)}";
+            return RedirectToAction(nameof(Index), new { period = model.Period });
         }
 
         public async Task<IActionResult> Details(int id)
         {
-            var invoice = await _invoiceService.GetByIdAsync(id);
-            if (invoice == null) return NotFound();
-            return View(invoice);
+            var model = await _invoiceService.GetDetailsAsync(id);
+            if (model == null) return NotFound();
+            return View(model);
         }
 
         public async Task<IActionResult> ExportPdf(int id)
@@ -72,31 +67,36 @@ namespace NhaTroManagement.Controllers
             var invoice = await _invoiceService.GetByIdAsync(id);
             if (invoice == null) return NotFound();
 
-            var settings = await _settingsService.GetCurrentAsync();
-            var pdfBytes = InvoicePdfGenerator.Generate(invoice, settings);
+            var property = await _propertyService.GetCurrentAsync();
+            var pdfBytes = InvoicePdfGenerator.Generate(invoice, property);
             var fileName = $"HoaDon_{invoice.Contract?.Room?.RoomCode}_{invoice.Period}.pdf";
 
             return File(pdfBytes, "application/pdf", fileName);
         }
 
         // 🆕 Sinh ảnh QR riêng để hiển thị trực tiếp trên trang Details
-        public async Task<IActionResult> QrImage(int id)
+        public async Task<IActionResult> QrImage(int id, bool download = false)
         {
             var invoice = await _invoiceService.GetByIdAsync(id);
             if (invoice == null) return NotFound();
 
-            var remaining = invoice.TotalAmount - invoice.PaidAmount;
-            var settings = await _settingsService.GetCurrentAsync();
+            // Hóa đơn đã hủy thì không sinh mã QR (BR51)
+            if (invoice.Status == NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled) return NotFound();
 
-            if (remaining <= 0 || string.IsNullOrEmpty(settings.BankBin) || string.IsNullOrEmpty(settings.BankAccountNumber))
+            var remaining = invoice.TotalAmount - invoice.PaidAmount;
+            var property = await _propertyService.GetCurrentAsync();
+
+            if (remaining <= 0 || string.IsNullOrEmpty(property.BankBin) || string.IsNullOrEmpty(property.BankAccountNumber))
                 return NotFound();
 
             var payload = VietQrHelper.BuildPayload(
-                settings.BankBin, settings.BankAccountNumber,
-                settings.BankAccountHolder ?? "", remaining, invoice.InvoiceCode);
+                property.BankBin, property.BankAccountNumber,
+                property.BankAccountHolder ?? "", remaining, invoice.InvoiceCode);
             var png = VietQrHelper.GeneratePng(payload);
 
-            return File(png, "image/png");
+            return download
+                ? File(png, "image/png", $"QR_{invoice.InvoiceCode}.png")
+                : File(png, "image/png");
         }
 
         [HttpPost]

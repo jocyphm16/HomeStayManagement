@@ -16,8 +16,14 @@ namespace NhaTroManagement.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var rooms = await _roomService.GetAllAsync();
-            return View(rooms);
+            return View(await _roomService.GetListAsync());
+        }
+
+        public async Task<IActionResult> Details(int id)
+        {
+            var model = await _roomService.GetDetailsAsync(id);
+            if (model == null) return NotFound();
+            return View(model);
         }
 
         public IActionResult Create()
@@ -46,7 +52,7 @@ namespace NhaTroManagement.Controllers
                 return View(model);
             }
 
-            TempData["Success"] = "Thêm phòng thành công";
+            TempData["Success"] = "Đã thêm phòng.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -61,7 +67,8 @@ namespace NhaTroManagement.Controllers
                 RoomCode = room.RoomCode,
                 Area = room.Area,
                 BaseRent = room.BaseRent,
-                Status = room.Status
+                Status = room.Status,
+                CanChangeStatus = room.Status is RoomStatus.Trong or RoomStatus.DangSuaChua
             };
             return View(model);
         }
@@ -72,22 +79,49 @@ namespace NhaTroManagement.Controllers
         {
             if (!ModelState.IsValid) return View(model);
 
-            var room = await _roomService.GetByIdAsync(model.Id);
-            if (room == null) return NotFound();
-
-            room.RoomCode = model.RoomCode;
-            room.Area = model.Area;
-            room.BaseRent = model.BaseRent;
-            room.Status = model.Status;
-
-            var (success, error) = await _roomService.UpdateAsync(room);
+            var (success, error) = await _roomService.UpdateAsync(
+                model.Id, model.RoomCode, model.Area, model.BaseRent, model.Status);
             if (!success)
             {
                 ModelState.AddModelError(nameof(model.RoomCode), error!);
                 return View(model);
             }
 
-            TempData["Success"] = "Cập nhật phòng thành công";
+            TempData["Success"] = "Đã lưu phòng.";
+            return RedirectToAction(nameof(Details), new { id = model.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Retire(int id)
+        {
+            var (success, error) = await _roomService.RetireAsync(id);
+            if (success) TempData["Success"] = "Đã ngừng sử dụng phòng. Hợp đồng và hóa đơn cũ vẫn giữ.";
+            else TempData["Error"] = error;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Restore(int id)
+        {
+            var (success, error) = await _roomService.RestoreAsync(id);
+            if (success) TempData["Success"] = "Phòng đã dùng lại, đang ở trạng thái trống.";
+            else TempData["Error"] = error;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var (success, error) = await _roomService.DeleteAsync(id);
+            if (!success)
+            {
+                TempData["Error"] = error;
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            TempData["Success"] = "Đã xóa phòng.";
             return RedirectToAction(nameof(Index));
         }
     }

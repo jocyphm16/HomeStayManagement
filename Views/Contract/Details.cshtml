@@ -1,54 +1,394 @@
-﻿@model NhaTroManagement.Models.Entities.Contract
+﻿@model ContractDetailsViewModel
 @{
-    ViewData["Title"] = "Chi tiết hợp đồng";
+    var c = Model.Contract;
+    var room = c.Room?.RoomCode;
+    var tag = ContractTag(c);
+    var isActive = c.Status == ContractStatus.Active;
+    var notRenewing = c.RenewalStatus == ContractRenewalStatus.NotRenewing;
+    var upcoming = c.UpcomingRentChange;
+    var today = DateTime.Today;
+    var occupants = c.Occupants.OrderBy(o => o.MoveOutDate.HasValue).ThenBy(o => o.MoveInDate).ToList();
+    var missing = Model.DepositShort + Model.AdvanceShort;
+    var allTypes = (List<ServiceType>)(ViewBag.ServiceTypes ?? new List<ServiceType>());
+    var metered = allTypes.Where(s => s.Meter.HasValue).ToList();
+    var services = c.Services.Where(s => s.ServiceType != null).OrderBy(s => s.EndDate != null && s.EndDate < today).ThenBy(s => s.ServiceType!.SortOrder).ThenBy(s => s.StartDate).ToList();
+    var available = allTypes.Where(s => !s.Meter.HasValue && !services.Any(r => r.ServiceTypeId == s.Id && (r.EndDate == null || r.EndDate >= today))).ToList();
+    var topUp = Model.DepositTopUp + Model.AdvanceTopUp;
+    ViewData["Title"] = $"Hợp đồng phòng {room}";
+    var settle = (Model.Refund >= 0 ? $"Trả lại khách {Money(Model.Refund)}" : $"Khách phải trả thêm {Money(-Model.Refund)}")
+                 + (Model.MoveOut == null ? ", chưa trừ tiền đền bù vì chưa lập biên bản trả phòng" : Model.Compensation > 0 ? $", đã trừ {Money(Model.Compensation)} tiền đền bù" : "");
 }
 
-<h3>Chi tiết hợp đồng</h3>
-
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
-
-<table class="table table-bordered" style="max-width: 600px;">
-    <tr><th>Phòng</th><td>@Model.Room?.RoomCode</td></tr>
-    <tr><th>Người thuê</th><td>@Model.Tenant?.FullName - @Model.Tenant?.Phone</td></tr>
-    <tr><th>Ngày bắt đầu</th><td>@Model.StartDate.ToString("dd/MM/yyyy")</td></tr>
-    <tr><th>Giá thuê</th><td>@Model.RentPrice.ToString("N0") đ</td></tr>
-    <tr><th>Tiền cọc</th><td>@Model.DepositAmount.ToString("N0") đ</td></tr>
-    <tr><th>Số dư tạm ứng còn lại</th><td>@Model.AdvanceBalance.ToString("N0") đ</td></tr>
-    <tr><th>Trạng thái</th><td>@Model.Status</td></tr>
-</table>
-
-@if (Model.Status == NhaTroManagement.Models.Entities.ContractStatus.Active)
-{
-    <div class="mb-2">
-        <span class="badge @(Model.RenewalStatus == NhaTroManagement.Models.Entities.ContractRenewalStatus.NotRenewing ? "bg-danger" : "bg-secondary")">
-            @(Model.RenewalStatus switch
-            {
-                NhaTroManagement.Models.Entities.ContractRenewalStatus.NotRenewing => "Đã xác nhận: KHÔNG gia hạn",
-                NhaTroManagement.Models.Entities.ContractRenewalStatus.Renewed => "Đã gia hạn",
-                _ => "Chưa có quyết định gia hạn"
-            })
-        </span>
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hợp đồng</a></li><li class="breadcrumb-item active" aria-current="page">Phòng @room</li></ol>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Hợp đồng phòng @room</h1>
+        <p class="page-lead"><a asp-controller="Tenant" asp-action="Details" asp-route-id="@c.TenantId">@c.Tenant?.FullName</a>@if (!string.IsNullOrEmpty(c.Tenant?.Phone)) {<text>, </text><a href="tel:@c.Tenant.Phone">@c.Tenant.Phone</a>}. <span class="tag @tag.Class">@tag.Text</span>@if (isActive && notRenewing) {<span class="tag tag-plain ms-1">Khách không gia hạn</span>}</p>
     </div>
-
-    <div class="d-flex gap-2">
-        <a asp-action="Renew" asp-route-id="@Model.Id" class="btn btn-primary">Gia hạn hợp đồng</a>
-
-        @if (Model.RenewalStatus != NhaTroManagement.Models.Entities.ContractRenewalStatus.NotRenewing)
+    <div class="toolbar">
+        <a class="btn btn-secondary" asp-action="Print" asp-route-id="@c.Id">In hợp đồng</a>
+        @if (isActive)
         {
-            <form asp-action="ConfirmNotRenewing" asp-route-id="@Model.Id" method="post"
-                  onsubmit="return confirm('Xác nhận KHÔNG gia hạn hợp đồng này? Từ hóa đơn kỳ tiếp theo, tạm ứng sẽ tự động trừ vào tiền phòng.');">
-                <button type="submit" class="btn btn-warning">Xác nhận không gia hạn</button>
-            </form>
+            <a class="btn btn-secondary" asp-action="Terms" asp-route-id="@c.Id">Đổi giá, mức cọc</a>
+            <a class="btn btn-primary" asp-action="Renew" asp-route-id="@c.Id">Gia hạn</a>
         }
-
-        <form asp-action="Terminate" asp-route-id="@Model.Id" method="post"
-              onsubmit="return confirm('Xác nhận trả phòng? Hành động này không thể hoàn tác.');">
-            <button type="submit" class="btn btn-danger">Trả phòng</button>
-        </form>
     </div>
+</div>
+<partial name="_Alerts" />
+
+<div class="split">
+    <section aria-label="Điều khoản">
+        <dl class="facts num">
+            <dt>Bắt đầu</dt><dd>@c.StartDate.ToString("dd/MM/yyyy")</dd>
+            <dt>Hết hạn</dt><dd>@(c.EndDate?.ToString("dd/MM/yyyy") ?? "Không thời hạn")</dd>
+            @if (c.ActualEndDate.HasValue)
+            {
+                <dt>Ngày trả phòng</dt><dd>@c.ActualEndDate.Value.ToString("dd/MM/yyyy")</dd>
+            }
+            <dt>@(isActive ? "Giá thuê tháng này" : "Giá thuê tháng cuối")</dt><dd>@Money(c.CurrentRentPrice)</dd>
+            @if (isActive && upcoming != null)
+            {
+                <dt>Giá từ @RentStartName(upcoming.RentEffectiveDate)</dt><dd>@Money(upcoming.NewRentPrice!.Value)</dd>
+            }
+            <dt>Mức cọc</dt><dd>@Money(c.DepositAmount)</dd>
+            <dt>Mức tạm ứng</dt><dd>@Money(c.AdvanceAmount)</dd>
+            @if (isActive)
+            {
+                <dt>Số người đang ở</dt><dd>@c.OccupantCountOn(today)</dd>
+            }
+        </dl>
+        @if (Model.UnpaidInvoices.Count > 0)
+        {
+            <h2 class="section-title mt-4 mb-2">Hóa đơn chưa thu đủ</h2>
+            <dl class="facts num">
+                @foreach (var invoice in Model.UnpaidInvoices)
+                {
+                    var invoiceTag = InvoiceTag(invoice);
+                    <dt><a asp-controller="Invoice" asp-action="Details" asp-route-id="@invoice.Id">@Capitalize(PeriodName(invoice.Period))</a> <span class="tag @invoiceTag.Class ms-1">@invoiceTag.Text</span></dt><dd>@Money(invoice.TotalAmount - invoice.PaidAmount)</dd>
+                }
+            </dl>
+        }
+    </section>
+
+    <div>
+        <section aria-labelledby="tien-giu" id="tien-giu-khoi">
+            <h2 class="section-title mb-2" id="tien-giu">Tiền cọc và tạm ứng</h2>
+            <dl class="facts num">
+                <dt>Cọc đang giữ</dt><dd>@Money(c.DepositHeld)</dd>
+                <dt>Tạm ứng còn lại</dt><dd>@Money(c.AdvanceHeld)</dd>
+            </dl>
+            @if (isActive && topUp > 0)
+            {
+                @if (missing > 0)
+                {
+                    <p class="mt-3">Khách còn thiếu @(Model.DepositShort > 0 ? $"{Money(Model.DepositShort)} tiền cọc" : "")@(Model.DepositShort > 0 && Model.AdvanceShort > 0 ? " và " : "")@(Model.AdvanceShort > 0 ? $"{Money(Model.AdvanceShort)} tạm ứng" : "").</p>
+                }
+                else
+                {
+                    <p class="mt-3">Đã trừ @Money(Model.AdvanceUsed) tạm ứng vào hóa đơn trước khi gia hạn. Nếu khách nộp bù, ghi ở đây.</p>
+                }
+                <form asp-action="Collect" method="post" id="ghi-tien-giu">
+                    <input type="hidden" name="ContractId" value="@c.Id" />
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label" for="Deposit">Tiền cọc nhận</label>
+                            <input class="form-control num" id="Deposit" name="Deposit" inputmode="numeric" value="@Model.DepositTopUp.ToString("#,0.##")" />
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label" for="Advance">Tạm ứng nhận</label>
+                            <input class="form-control num" id="Advance" name="Advance" inputmode="numeric" value="@Model.AdvanceTopUp.ToString("#,0.##")" />
+                        </div>
+                    </div>
+                    <fieldset class="mb-3">
+                        <legend class="form-label">Hình thức</legend>
+                        <div class="choice">
+                            <label class="form-check"><input class="form-check-input" type="radio" name="Method" value="@((int)PaymentMethod.TienMat)" checked /> Tiền mặt</label>
+                            <label class="form-check"><input class="form-check-input" type="radio" name="Method" value="@((int)PaymentMethod.ChuyenKhoan)" /> Chuyển khoản</label>
+                        </div>
+                    </fieldset>
+                    <div class="mb-3" data-transfer-only>
+                        <label class="form-label" for="TransactionCode">Mã giao dịch ngân hàng</label>
+                        <input class="form-control" id="TransactionCode" name="TransactionCode" autocomplete="off" spellcheck="false" aria-describedby="goi-y-ma" />
+                        <div class="form-text" id="goi-y-ma">Xem trong ứng dụng ngân hàng sau khi tiền đã về. Mỗi mã chỉ ghi được một lần.</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="Date">Ngày nhận</label>
+                            <input class="form-control" type="date" id="Date" name="Date" value="@today.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="Note">Ghi chú</label>
+                            <input class="form-control" id="Note" name="Note" autocomplete="off" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ghi tiền đã nhận</button>
+                </form>
+            }
+            else if (isActive)
+            {
+                <p class="text-muted mt-2 mb-0">@(notRenewing ? "Tạm ứng đang được trừ dần vào tiền phòng." : "Đã nhận đủ cọc và tạm ứng theo thỏa thuận.")</p>
+            }
+        </section>
+
+        @if (!isActive && c.RefundAmount.HasValue)
+        {
+            <section class="section" aria-labelledby="da-tat-toan">
+                <h2 class="section-title mb-2" id="da-tat-toan">Đã tất toán khi trả phòng</h2>
+                <dl class="facts num">
+                    <dt>Tiền đền bù đã trừ</dt><dd>@Money(c.CompensationAmount ?? 0)</dd>
+                    <dt class="is-total">@(c.RefundAmount >= 0 ? "Đã trả lại khách" : "Khách phải trả thêm")</dt><dd class="is-total">@Money(Math.Abs(c.RefundAmount.Value))</dd>
+                </dl>
+            </section>
+        }
+        @if (isActive)
+        {
+            <section class="section" aria-labelledby="tra-phong">
+                <h2 class="section-title mb-2" id="tra-phong">Nếu trả phòng hôm nay</h2>
+                <dl class="facts num">
+                    <dt>Cọc đang giữ</dt><dd>@Money(c.DepositHeld)</dd>
+                    <dt>Tạm ứng còn lại</dt><dd>@Money(c.AdvanceHeld)</dd>
+                    <dt>Trừ nợ</dt><dd>-@Money(Model.Debt)</dd>
+                    <dt>Trừ tiền đền bù @if (Model.MoveOut == null) {<span class="cell-note d-block">chưa lập biên bản trả phòng</span>}</dt><dd>-@Money(Model.Compensation)</dd>
+                    <dt class="is-total">@(Model.Refund >= 0 ? "Trả lại khách" : "Khách trả thêm")</dt><dd class="is-total">@Money(Math.Abs(Model.Refund))</dd>
+                </dl>
+                <p class="text-muted mt-2">Trước khi trả phòng: ghi số điện nước, lập hóa đơn tháng cuối, lập biên bản trả phòng.</p>
+                <form asp-action="Terminate" asp-route-id="@c.Id" method="post"
+                      data-confirm="Trả phòng @room?" data-confirm-text="@settle. Hợp đồng kết thúc, phòng về trạng thái trống. Việc này không quay lại được." data-confirm-button="Trả phòng">
+                    <button type="submit" class="btn btn-outline-danger">Trả phòng</button>
+                </form>
+            </section>
+            @if (!notRenewing)
+            {
+                <section class="section" aria-labelledby="khong-gia-han">
+                    <h2 class="section-title mb-2" id="khong-gia-han">Khách báo không gia hạn</h2>
+                    <p>Từ hóa đơn kế tiếp, tạm ứng @Money(c.AdvanceHeld) được trừ dần vào tiền phòng.</p>
+                    <form asp-action="ConfirmNotRenewing" asp-route-id="@c.Id" method="post"
+                          data-confirm="Khách @c.Tenant?.FullName không gia hạn?" data-confirm-text="Từ hóa đơn kế tiếp, tạm ứng được trừ vào tiền phòng. Muốn đổi lại thì bấm Gia hạn." data-confirm-button="Không gia hạn">
+                        <button type="submit" class="btn btn-secondary">Khách không gia hạn</button>
+                    </form>
+                </section>
+            }
+        }
+    </div>
+</div>
+
+<section class="section" aria-labelledby="ban-giao">
+    <h2 class="section-title" id="ban-giao">Biên bản bàn giao</h2>
+    <table class="table table-stack">
+        <thead><tr><th scope="col">Biên bản</th><th scope="col">Ngày lập</th><th scope="col">Kiểm đồ</th><th scope="col" class="is-money">Tiền đền</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+        <tbody>
+            @foreach (var (type, name, handover) in new[] { (HandoverType.NhanPhong, "Nhận phòng", Model.MoveIn), (HandoverType.TraPhong, "Trả phòng", Model.MoveOut) })
+            {
+                var bad = handover?.Items.Count(i => i.Condition != AssetCondition.Tot) ?? 0;
+                <tr>
+                    <th scope="row" class="is-lead">@name</th>
+                    <td data-label="Ngày lập">@(handover?.Date.ToString("dd/MM/yyyy") ?? "Chưa lập")</td>
+                    <td class="@(handover == null ? "is-empty" : null)" data-label="Kiểm đồ">@if (handover != null) {<text>@handover.Items.Count món@(bad > 0 ? $", {bad} món hỏng hoặc mất" : ", đều tốt")</text>}</td>
+                    <td class="is-money @(type == HandoverType.NhanPhong || handover == null ? "is-empty" : null)" data-label="Tiền đền">@(type == HandoverType.TraPhong && handover != null ? handover.CompensationTotal.ToString("N0") : "")</td>
+                    <td class="is-action">
+                        <span class="toolbar">
+                            @if (handover != null)
+                            {
+                                <a class="btn btn-sm btn-secondary" asp-action="HandoverPrint" asp-route-id="@c.Id" asp-route-type="@type" aria-label="In biên bản @name.ToLower()">In</a>
+                            }
+                            @if (isActive)
+                            {
+                                <a class="btn btn-sm @(handover == null && type == HandoverType.NhanPhong ? "btn-primary" : "btn-secondary")" asp-action="Handover" asp-route-id="@c.Id" asp-route-type="@type">@(handover == null ? "Lập biên bản" : "Sửa")</a>
+                            }
+                        </span>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section class="section" aria-labelledby="dich-vu" id="dich-vu-khoi">
+    <h2 class="section-title" id="dich-vu">Dịch vụ</h2>
+    <p class="text-muted">Điện @PriceText(metered.FirstOrDefault(s => s.Meter == MeterKind.Dien)?.PriceOn(today) ?? 0, "số"), nước @PriceText(metered.FirstOrDefault(s => s.Meter == MeterKind.Nuoc)?.PriceOn(today) ?? 0, "số"), tính theo đồng hồ của phòng. <a asp-controller="Service" asp-action="Index">Xem đơn giá</a></p>
+    @if (services.Count > 0)
+    {
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Dịch vụ</th><th scope="col">Cách tính</th><th scope="col" class="is-money">Đơn giá</th><th scope="col">Từ ngày</th><th scope="col">Đến ngày</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+            <tbody>
+                @foreach (var s in services)
+                {
+                    var type = s.ServiceType!;
+                    var running = s.EndDate == null || s.EndDate >= today;
+                    <tr class="@(running ? null : "is-cancelled")">
+                        <th scope="row" class="is-lead"><span>@type.Name</span></th>
+                        <td data-label="Cách tính">@(type.ChargeType switch { ServiceChargeType.TheoSoLuong => $"{s.Quantity} {type.Unit}", ServiceChargeType.TheoNguoi => isActive ? $"{c.OccupantCountOn(today)} người hôm nay" : "Theo số người ở", _ => "Theo phòng" })</td>
+                        <td class="is-money" data-label="Đơn giá">@type.PriceOn(today).ToString("N0")</td>
+                        <td data-label="Từ ngày">@s.StartDate.ToString("dd/MM/yyyy")</td>
+                        <td data-label="Đến ngày">@(s.EndDate?.ToString("dd/MM/yyyy") ?? (isActive ? "Đang dùng" : c.ActualEndDate?.ToString("dd/MM/yyyy")))</td>
+                        <td class="@(isActive && s.EndDate == null ? "is-action" : "is-empty")">
+                            @if (isActive && s.EndDate == null)
+                            {
+                                <details class="disclosure">
+                                    <summary>Thôi dùng</summary>
+                                    <form asp-action="EndService" asp-route-id="@s.Id" method="post">
+                                        <label class="form-label" for="thoi-dung-@s.Id">Dùng đến hết ngày</label>
+                                        <input class="form-control" id="thoi-dung-@s.Id" name="endDate" type="date" value="@today.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-outline-danger">Thôi dùng @type.Name</button>
+                                    </form>
+                                </details>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p>Hợp đồng chưa dùng dịch vụ nào ngoài điện, nước.</p>
+    }
+    @if (isActive && available.Count > 0)
+    {
+        <form asp-action="AddService" method="post" class="sheet p-3 mt-3" id="them-dich-vu">
+            <input type="hidden" name="ContractId" value="@c.Id" />
+            <h3 class="h6 mb-3">Thêm dịch vụ</h3>
+            <div class="row">
+                <div class="col-sm-5 mb-3">
+                    <label class="form-label" for="dv-them">Dịch vụ</label>
+                    <select class="form-select" id="dv-them" name="ServiceTypeId" required>
+                        @foreach (var type in available)
+                        {
+                            <option value="@type.Id" data-count="@(type.ChargeType == ServiceChargeType.TheoSoLuong ? type.Unit : null)">@type.Name, @PriceText(type.PriceOn(today), type.Unit)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-3 mb-3" data-quantity hidden>
+                    <label class="form-label" for="dv-so-luong">Số lượng</label>
+                    <input class="form-control num" id="dv-so-luong" name="Quantity" type="number" min="1" step="1" value="1" />
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label class="form-label" for="dv-tu-ngay">Dùng từ ngày</label>
+                    <input class="form-control" id="dv-tu-ngay" name="StartDate" type="date" value="@(c.StartDate > today ? c.StartDate.ToString("yyyy-MM-dd") : today.ToString("yyyy-MM-dd"))" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-secondary">Thêm dịch vụ</button>
+        </form>
+    }
+</section>
+
+<section class="section" aria-labelledby="nguoi-o">
+    <div class="page-head mb-2">
+        <h2 class="section-title m-0" id="nguoi-o">Người ở</h2>
+        @if (isActive)
+        {
+            <a class="btn btn-secondary" asp-action="AddOccupant" asp-route-id="@c.Id">Thêm người ở cùng</a>
+        }
+    </div>
+    <table class="table table-stack">
+        <thead><tr><th scope="col">Họ tên</th><th scope="col">Điện thoại</th><th scope="col">Từ ngày</th><th scope="col">Đến ngày</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+        <tbody>
+            <tr>
+                <th scope="row" class="is-lead"><span><a class="text-reset" asp-controller="Tenant" asp-action="Details" asp-route-id="@c.TenantId">@c.Tenant?.FullName</a> <span class="cell-note d-md-block">Đứng tên hợp đồng</span></span></th>
+                <td data-label="Điện thoại">@c.Tenant?.Phone</td>
+                <td data-label="Từ ngày">@c.StartDate.ToString("dd/MM/yyyy")</td>
+                <td data-label="Đến ngày">@(c.ActualEndDate?.ToString("dd/MM/yyyy") ?? "Đang ở")</td>
+                <td class="is-empty"></td>
+            </tr>
+            @foreach (var o in occupants)
+            {
+                <tr>
+                    <th scope="row" class="is-lead"><span><a class="text-reset" asp-controller="Tenant" asp-action="Details" asp-route-id="@o.TenantId">@o.Tenant?.FullName</a> <span class="cell-note d-md-block">Ở cùng</span></span></th>
+                    <td class="@(string.IsNullOrEmpty(o.Tenant?.Phone) ? "is-empty" : null)" data-label="Điện thoại">@o.Tenant?.Phone</td>
+                    <td data-label="Từ ngày">@o.MoveInDate.ToString("dd/MM/yyyy")</td>
+                    <td data-label="Đến ngày">@(o.MoveOutDate?.ToString("dd/MM/yyyy") ?? (isActive ? "Đang ở" : c.ActualEndDate?.ToString("dd/MM/yyyy")))</td>
+                    <td class="is-action"><a class="btn btn-sm btn-secondary" asp-action="EditOccupant" asp-route-id="@o.Id" aria-label="Sửa ngày ở của @o.Tenant?.FullName">@(isActive && o.MoveOutDate == null ? "Ghi ngày đi" : "Sửa ngày")</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section class="section" aria-labelledby="so-tien-giu">
+    <h2 class="section-title" id="so-tien-giu">Sổ tiền cọc và tạm ứng</h2>
+    @if (c.HeldMoney.Count == 0)
+    {
+        <p class="text-muted">Chưa ghi khoản nào.</p>
+    }
+    else
+    {
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Ngày</th><th scope="col">Khoản</th><th scope="col">Nội dung</th><th scope="col" class="is-money">Số tiền</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+            <tbody>
+                @foreach (var e in c.HeldMoney.OrderBy(e => e.Date).ThenBy(e => e.Id))
+                {
+                    var cancelled = e.CancelledAt != null;
+                    var canCancel = isActive && !cancelled && e.Kind is HeldMoneyKind.Thu or HeldMoneyKind.DieuChinh;
+                    <tr class="@(cancelled ? "is-cancelled" : null)">
+                        <th scope="row" class="is-lead"><span>@e.Date.ToString("dd/MM/yyyy") <span class="cell-note d-md-none">@FundName(e.Fund)</span></span></th>
+                        <td class="d-none d-md-table-cell">@FundName(e.Fund)</td>
+                        <td data-label="Nội dung"><span>@HeldKindName(e.Kind)@if (e.Kind == HeldMoneyKind.Thu) {<text>, @MethodName(e.Method)</text>}@if (!string.IsNullOrEmpty(e.TransactionCode)) {<text>, mã </text><span translate="no">@e.TransactionCode</span>}@if (e.InvoiceId != null) {<text>, </text><a asp-controller="Invoice" asp-action="Details" asp-route-id="@e.InvoiceId">xem hóa đơn</a>}@if (!string.IsNullOrEmpty(e.Note)) {<span class="cell-note d-block">@e.Note</span>}@if (cancelled) {<span class="cell-note d-block">Đã hủy: @e.CancelReason</span>}</span></td>
+                        <td class="is-money" data-label="Số tiền">@(e.Amount > 0 ? "+" : "")@e.Amount.ToString("N0")</td>
+                        <td class="@(canCancel ? "is-action" : "is-empty")">
+                            @if (canCancel)
+                            {
+                                <details class="disclosure">
+                                    <summary>Hủy</summary>
+                                    <form asp-action="CancelHeld" asp-route-id="@e.Id" method="post">
+                                        <label class="visually-hidden" for="ly-do-@e.Id">Lý do hủy</label>
+                                        <input class="form-control" id="ly-do-@e.Id" name="reason" placeholder="Lý do, ví dụ ghi nhầm số tiền" required />
+                                        <button type="submit" class="btn btn-outline-danger">Hủy khoản này</button>
+                                    </form>
+                                </details>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@if (c.Changes.Count > 0)
+{
+    <section class="section" aria-labelledby="lich-su">
+        <h2 class="section-title" id="lich-su">Gia hạn và thay đổi</h2>
+        <table class="table table-stack">
+            <thead><tr><th scope="col">Ngày ghi</th><th scope="col">Việc</th><th scope="col">Nội dung</th></tr></thead>
+            <tbody>
+                @foreach (var change in c.Changes.OrderByDescending(x => x.CreatedAt))
+                {
+                    <tr>
+                        <th scope="row" class="is-lead"><span>@change.CreatedAt.ToString("dd/MM/yyyy") <span class="cell-note d-md-none">@(change.Type == ContractChangeType.GiaHan ? "Gia hạn" : "Đổi điều khoản")</span></span></th>
+                        <td class="d-none d-md-table-cell">@(change.Type == ContractChangeType.GiaHan ? "Gia hạn" : "Đổi điều khoản")</td>
+                        <td data-label="Nội dung"><span>@foreach (var line in ChangeLines(change)) {<span class="d-block">@line</span>}@if (!string.IsNullOrEmpty(change.Note)) {<span class="cell-note d-block">@change.Note</span>}</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
 }
 
-<a asp-action="Index" class="btn btn-secondary mt-2">Quay lại</a>
+@section Scripts {
+    <script>
+        (function () {
+            // Chỉ hỏi số lượng với dịch vụ tính theo số lượng
+            var select = document.getElementById('dv-them');
+            if (!select) return;
+            var box = document.querySelector('[data-quantity]');
+            var label = box.querySelector('label');
+            function sync() {
+                var unit = select.selectedOptions[0] && select.selectedOptions[0].dataset.count;
+                box.hidden = !unit;
+                label.textContent = unit ? 'Số lượng (' + unit + ')' : 'Số lượng';
+            }
+            select.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+    <script>
+        (function () {
+            const form = document.getElementById('ghi-tien-giu');
+            if (!form) return;
+            const code = form.querySelector('[data-transfer-only]');
+            function toggle() { code.hidden = form.querySelector('[name="Method"]:checked').value !== '@((int)PaymentMethod.ChuyenKhoan)'; }
+            form.querySelectorAll('[name="Method"]').forEach(function (r) { r.addEventListener('change', toggle); });
+            toggle();
+        })();
+    </script>
+}

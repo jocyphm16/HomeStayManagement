@@ -1,37 +1,37 @@
-﻿@model List<NhaTroManagement.Models.Entities.Tenant>
+﻿@model List<TenantListItem>
 @{
-    ViewData["Title"] = "Danh sách người thuê";
+    ViewData["Title"] = "Khách thuê";
 }
 
-<h3>Danh sách người thuê</h3>
+<div class="page-head">
+    <h1 class="page-title">Khách thuê</h1>
+    <a class="btn btn-primary" asp-action="Create">Thêm khách</a>
+</div>
+<partial name="_Alerts" />
 
-@if (TempData["Success"] != null)
+@if (Model.Count == 0)
 {
-    <div class="alert alert-success">@TempData["Success"]</div>
+    <div class="empty"><p>Chưa có khách nào. Thêm khách trước rồi lập hợp đồng.</p></div>
+    return;
 }
 
-<a asp-action="Create" class="btn btn-primary mb-3">+ Thêm người thuê</a>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Họ tên</th>
-            <th>SĐT</th>
-            <th>CCCD/CMND</th>
-            <th></th>
-        </tr>
-    </thead>
+<div class="mb-3 toolbar">
+    <input type="search" class="form-control" placeholder="Tìm tên, số điện thoại, phòng" aria-label="Tìm khách thuê" data-filter="#bang-khach" />
+</div>
+<table class="table table-stack" id="bang-khach">
+    <thead><tr><th scope="col">Khách thuê</th><th scope="col">Điện thoại</th><th scope="col">CCCD</th><th scope="col">Phòng</th><th scope="col" class="is-money">Còn nợ</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
     <tbody>
-        @foreach (var tenant in Model)
+        @foreach (var item in Model)
         {
             <tr>
-                <td>@tenant.FullName</td>
-                <td>@tenant.Phone</td>
-                <td>@tenant.IdentityCardNumber</td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@tenant.Id" class="btn btn-sm btn-secondary">Sửa</a>
-                </td>
+                <th scope="row" class="is-lead"><a class="text-reset fw-bold" asp-action="Details" asp-route-id="@item.Tenant.Id">@item.Tenant.FullName</a></th>
+                <td class="@(string.IsNullOrEmpty(item.Tenant.Phone) ? "is-empty" : null)" data-label="Điện thoại"><a href="tel:@item.Tenant.Phone">@item.Tenant.Phone</a></td>
+                <td class="@(string.IsNullOrEmpty(item.Tenant.IdentityCardNumber) ? "is-empty" : null)" data-label="CCCD">@item.Tenant.IdentityCardNumber</td>
+                <td data-label="Phòng">@if (item.Room != null) {<span><a class="room-code" asp-controller="Room" asp-action="Details" asp-route-id="@item.Room.Id">@item.Room.RoomCode</a>@if (item.Contract == null) {<span class="cell-note"> ở cùng</span>}</span>} else {<span class="text-muted">Không ở</span>}</td>
+                <td class="is-money @(item.Debt > 0 ? "text-danger" : "is-empty")" data-label="Còn nợ">@(item.Debt > 0 ? item.Debt.ToString("N0") : "")</td>
+                <td class="is-action"><a class="btn btn-sm btn-secondary" asp-action="Details" asp-route-id="@item.Tenant.Id" aria-label="Xem @item.Tenant.FullName">Xem</a></td>
             </tr>
         }
     </tbody>
 </table>
+<p id="bang-khach-trong" hidden>Không tìm thấy khách nào khớp.</p>

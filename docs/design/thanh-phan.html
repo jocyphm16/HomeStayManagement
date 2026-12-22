@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- Trang xem thành phần. Mở trực tiếp bằng trình duyệt. Dùng đúng CSS của ứng dụng nên sửa CSS là thấy ngay ở đây. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thành phần giao diện - Quản lý nhà trọ</title>
+<link rel="stylesheet" href="../../wwwroot/lib/bootstrap/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../wwwroot/css/tokens.css">
+<link rel="stylesheet" href="../../wwwroot/css/components.css">
+<link rel="stylesheet" href="../../wwwroot/css/layout.css">
+<style>
+/* Chỉ để bày trang này */
+.sheet { max-width: 1040px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 44px; }
+.sheet h2 { margin: 0 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); font-size: var(--text-xl); }
+.row-of { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.swatches i { display: block; height: 56px; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main class="sheet">
+<header><h1 class="page-title">Thành phần giao diện</h1><p class="text-muted mb-0">Giải thích cách dùng ở tệp DESIGN_SYSTEM.md</p></header>
+
+<section><h2>Biển số phòng</h2>
+<div class="row-of">
+<a class="plate" href="#"><span>P101</span></a>
+<a class="plate plate-vacant" href="#"><span>P104</span></a>
+<a class="plate plate-repair" href="#"><span>P105</span></a>
+<a class="plate plate-long" href="#"><span>Tầng thượng A</span></a>
+</div>
+<p class="mt-2 mb-0">Đang thuê, trống, đang sửa chữa, mã phòng dài</p></section>
+
+<section><h2>Màu</h2>
+<div class="swatches">
+<div><i style="background: var(--enamel)"></i><code class="text-reset">--enamel</code></div>
+<div><i style="background: var(--enamel-soft)"></i><code class="text-reset">--enamel-soft</code></div>
+<div><i style="background: var(--ink)"></i><code class="text-reset">--ink</code></div>
+<div><i style="background: var(--ink-soft)"></i><code class="text-reset">--ink-soft</code></div>
+<div><i style="background: var(--ground)"></i><code class="text-reset">--ground</code></div>
+<div><i style="background: var(--surface)"></i><code class="text-reset">--surface</code></div>
+<div><i style="background: var(--line)"></i><code class="text-reset">--line</code></div>
+<div><i style="background: var(--danger)"></i><code class="text-reset">--danger</code></div>
+<div><i style="background: var(--attention)"></i><code class="text-reset">--attention</code></div>
+<div><i style="background: var(--success)"></i><code class="text-reset">--success</code></div>
+</div></section>
+
+<section><h2>Chữ</h2>
+<div style="font-size: var(--text-2xl); font-weight: 700">3 phòng đang thuê, 1 phòng trống</div>
+<div style="font-size: var(--text-xl); font-weight: 700">Thời hạn hợp đồng</div>
+<div style="font-size: var(--text-lg); font-weight: 600">Nguyễn Hoàng Phương Khánh</div>
+<div>Có chỉ số mới lập được hóa đơn. Số tiền 3.400.000đ, hạn 30/12/2026.</div>
+<div class="text-muted">Chữ phụ: thuê đến 10/07/2027</div></section>
+
+<section><h2>Nút</h2>
+<div class="row-of">
+<button class="btn btn-primary" type="button">Thu tiền</button>
+<button class="btn btn-outline-primary" type="button">Ghi điện nước</button>
+<button class="btn btn-secondary" type="button">Quay lại</button>
+<button class="btn btn-outline-danger" type="button">Trả phòng</button>
+<button class="btn btn-primary" type="button" disabled>Đang khóa</button>
+<button class="btn btn-primary" type="button" aria-busy="true">Thu tiền</button>
+<button class="btn btn-sm btn-secondary" type="button">Nút nhỏ</button>
+</div></section>
+
+<section><h2>Ô nhập</h2>
+<div style="max-width: 500px">
+<div class="mb-3"><label class="form-label" for="a">Mã phòng</label><input class="form-control" id="a" value="P101"></div>
+<div class="mb-3"><label class="form-label" for="b">Số điện thoại</label><input class="form-control input-validation-error" id="b" value="abc" aria-describedby="b-loi"><span class="text-danger field-validation-error" id="b-loi">Số điện thoại phải bắt đầu bằng 0 và có 10 hoặc 11 số</span></div>
+<div class="mb-3"><label class="form-label" for="c">Ngân hàng</label><select class="form-select" id="c"><option>Chọn ngân hàng</option></select></div>
+<div><label class="form-label" for="d">Số điện mới</label><input class="form-control" id="d" type="number" placeholder="Số cũ 60"></div>
+</div></section>
+
+<section><h2>Bảng dữ liệu</h2>
+<table class="table table-hover">
+<thead><tr><th>Kỳ</th><th>Phòng</th><th>Khách thuê</th><th class="is-money">Tổng tiền</th><th class="is-money">Còn lại</th><th>Trạng thái</th><th></th></tr></thead>
+<tbody>
+<tr><td>12/2026</td><td><strong>P101</strong></td><td>Trần Văn Đức</td><td class="is-money">3.400.000</td><td class="is-money">0</td><td><span class="tag tag-plain">Đã thu đủ</span></td><td><a href="#" class="btn btn-sm btn-secondary">Xem</a></td></tr>
+<tr><td>12/2026</td><td><strong>P102</strong></td><td>Lê Thị Ánh</td><td class="is-money">2.847.000</td><td class="is-money">2.847.000</td><td><span class="tag tag-attention">Chờ thu, còn 8 ngày</span></td><td><a href="#" class="btn btn-sm btn-secondary">Thu tiền</a></td></tr>
+<tr><td>11/2026</td><td><strong>P102</strong></td><td>Lê Thị Ánh</td><td class="is-money">2.847.000</td><td class="is-money">2.847.000</td><td><span class="tag tag-danger">Trễ hạn 17 ngày</span></td><td><a href="#" class="btn btn-sm btn-primary">Thu tiền</a></td></tr>
+</tbody></table></section>
+
+<section><h2>Nhãn trạng thái</h2>
+<div class="row-of"><span class="tag tag-solid">Đang thuê</span><span class="tag tag-plain">Trống</span><span class="tag tag-attention">Hợp đồng còn 10 ngày</span><span class="tag tag-danger">Hợp đồng quá hạn 21 ngày</span></div></section>
+
+<section><h2>Thông báo</h2>
+<div class="alert alert-success">Đã thu 2.847.000đ của P102.</div>
+<div class="alert alert-danger">Số tiền vượt quá số còn thiếu (2.847.000đ). Nhập lại số tiền.</div>
+<div class="alert alert-warning mb-0">P103 chưa có chỉ số tháng 12 nên chưa lập được hóa đơn.</div></section>
+
+<section><h2>Đường dẫn và đầu trang</h2>
+<ol class="breadcrumb"><li class="breadcrumb-item"><a href="#">Hóa đơn</a></li><li class="breadcrumb-item active" aria-current="page">HD202612-P102-5</li></ol>
+<div class="page-head mb-0"><div class="page-title">Hóa đơn tháng 12, phòng P102</div><button class="btn btn-secondary" type="button">Xuất PDF</button></div></section>
+
+<section><h2>Hộp thoại</h2>
+<div class="modal position-static d-block" role="dialog" aria-label="Ví dụ hộp thoại"><div class="modal-dialog m-0"><div class="modal-content">
+<div class="modal-header"><div class="modal-title fw-bold">Trả phòng P102?</div><button type="button" class="btn-close" aria-label="Đóng"></button></div>
+<div class="modal-body">Hoàn lại cho Lê Thị Ánh 1.806.000đ sau khi trừ nợ. Việc này không quay lại được.</div>
+<div class="modal-footer"><button class="btn btn-secondary" type="button">Để sau</button><button class="btn btn-outline-danger" type="button">Trả phòng</button></div>
+</div></div></div></section>
+
+<section><h2>Trạng thái trống</h2>
+<div class="empty py-0"><p>Chưa có phòng nào. Thêm phòng trước, sau đó thêm khách thuê và lập hợp đồng.</p><button class="btn btn-primary" type="button">Thêm phòng</button></div></section>
+</main>
+</body>
+</html>

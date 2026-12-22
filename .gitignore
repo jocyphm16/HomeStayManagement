@@ -37,3 +37,7 @@ Thumbs.db
 
 # Publish output
 publish/
+# Cau hinh may ca nhan co mat khau PostgreSQL, khong dua len GitHub
+appsettings.Development.json
+# Tep cu da thay, cho xoa
+docs/business-analysis/_to_delete/

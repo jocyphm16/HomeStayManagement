@@ -1,53 +1,130 @@
-﻿@model NhaTroManagement.Models.ViewModels.ContractCreateViewModel
+﻿@model ContractCreateViewModel
 @{
-    ViewData["Title"] = "Tạo hợp đồng";
+    ViewData["Title"] = "Lập hợp đồng";
+    var rooms = (List<Room>)ViewBag.Rooms;
+    var tenants = (List<Tenant>)ViewBag.Tenants;
+    string Raw(decimal value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
-<h3>Tạo hợp đồng mới</h3>
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hợp đồng</a></li><li class="breadcrumb-item active" aria-current="page">Lập hợp đồng</li></ol>
+<div class="page-head"><h1 class="page-title">Lập hợp đồng</h1></div>
 
-<form asp-action="Create" method="post" style="max-width: 500px;">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+@if (rooms.Count == 0)
+{
+    <div class="empty"><p>Không còn phòng trống để cho thuê.</p><a class="btn btn-outline-primary" asp-controller="Room" asp-action="Index">Xem phòng</a></div>
+    return;
+}
 
-    <div class="mb-3">
-        <label asp-for="RoomId" class="form-label"></label>
-        <select asp-for="RoomId" class="form-select">
-            <option value="">-- Chọn phòng trống --</option>
-            @foreach (var room in (IEnumerable<dynamic>)ViewBag.Rooms)
-            {
-                <option value="@room.Id">@room.RoomCode</option>
+<div class="split">
+    <form asp-action="Create" method="post" class="form-narrow" id="lap-hop-dong">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="RoomId" class="form-label"></label>
+            <select asp-for="RoomId" class="form-select">
+                <option value="">Chọn phòng trống</option>
+                @foreach (var room in rooms)
+                {
+                    <option value="@room.Id" data-rent="@Raw(room.BaseRent)">@room.RoomCode, giá niêm yết @Money(room.BaseRent)</option>
+                }
+            </select>
+            <span asp-validation-for="RoomId" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="TenantId" class="form-label">Người đứng tên hợp đồng</label>
+            <select asp-for="TenantId" class="form-select" aria-describedby="goi-y-khach">
+                <option value="">Chọn khách</option>
+                @foreach (var tenant in tenants)
+                {
+                    var missing = string.IsNullOrEmpty(tenant.IdentityCardNumber) || string.IsNullOrEmpty(tenant.Phone);
+                    <option value="@tenant.Id">@tenant.FullName@(string.IsNullOrEmpty(tenant.Phone) ? "" : ", " + tenant.Phone)@(missing ? " (thiếu CCCD hoặc điện thoại)" : "")</option>
+                }
+            </select>
+            <span asp-validation-for="TenantId" class="text-danger"></span>
+            <div class="form-text mt-1" id="goi-y-khach">Người đứng tên phải có số CCCD và số điện thoại. Người ở cùng thêm sau khi lập hợp đồng. <a asp-controller="Tenant" asp-action="Create" asp-route-roomId="@(Model.RoomId > 0 ? Model.RoomId : null)" id="them-khach">Thêm khách mới</a></div>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="StartDate" class="form-label"></label>
+                <input asp-for="StartDate" class="form-control" />
+                <span asp-validation-for="StartDate" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="EndDate" class="form-label"></label>
+                <input asp-for="EndDate" class="form-control" />
+                <span asp-validation-for="EndDate" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="RentPrice" class="form-label"></label>
+            <input asp-for="RentPrice" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" />
+            <span asp-validation-for="RentPrice" class="text-danger"></span>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="DepositAmount" class="form-label">Tiền cọc thỏa thuận</label>
+                <input asp-for="DepositAmount" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" data-months="1" />
+                <span asp-validation-for="DepositAmount" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="AdvanceAmount" class="form-label">Tạm ứng thỏa thuận</label>
+                <input asp-for="AdvanceAmount" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" data-months="2" />
+                <span asp-validation-for="AdvanceAmount" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Lập hợp đồng</button>
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </div>
+    </form>
+    <section aria-labelledby="thu-luc-ky" aria-live="polite">
+        <h2 class="section-title mb-2" id="thu-luc-ky">Thu khi ký</h2>
+        <dl class="facts num">
+            <dt>Tiền cọc</dt><dd data-show="DepositAmount">0đ</dd>
+            <dt>Tạm ứng</dt><dd data-show="AdvanceAmount">0đ</dd>
+            <dt class="is-total">Cộng</dt><dd class="is-total" data-show="total">0đ</dd>
+        </dl>
+        <p class="text-muted mt-2 mb-0">Mặc định 1 tháng cọc và 2 tháng tạm ứng, sửa được. Tạm ứng chỉ trừ vào tiền phòng khi khách báo không gia hạn. Sau khi lập, ghi số tiền khách thực nộp ở trang hợp đồng.</p>
+    </section>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('lap-hop-dong');
+            if (!form) return;
+            const field = name => form.querySelector('[name="' + name + '"]');
+            const rent = field('RentPrice'), room = field('RoomId'), link = document.getElementById('them-khach');
+            const parts = [field('DepositAmount'), field('AdvanceAmount')];
+            // Ô cọc, tạm ứng tự tính theo giá thuê cho tới khi người dùng tự sửa
+            parts.forEach(function (input) {
+                input.dataset.auto = NhaTro.parseMoney(input.value) === 0 ? '1' : '';
+                input.addEventListener('input', function () { input.dataset.auto = ''; show(); });
+            });
+            function show() {
+                let total = 0;
+                parts.forEach(function (input) {
+                    const value = NhaTro.parseMoney(input.value);
+                    total += value;
+                    document.querySelector('[data-show="' + input.name + '"]').textContent = NhaTro.money(value);
+                });
+                document.querySelector('[data-show="total"]').textContent = NhaTro.money(total);
             }
-        </select>
-        <span asp-validation-for="RoomId" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="TenantId" class="form-label"></label>
-        <select asp-for="TenantId" class="form-select">
-            <option value="">-- Chọn người thuê --</option>
-            @foreach (var tenant in (IEnumerable<dynamic>)ViewBag.Tenants)
-            {
-                <option value="@tenant.Id">@tenant.FullName</option>
+            function fill() {
+                const value = NhaTro.parseMoney(rent.value);
+                parts.forEach(function (input) {
+                    if (input.dataset.auto) input.value = value ? (value * input.dataset.months).toLocaleString('vi-VN') : '';
+                });
+                show();
             }
-        </select>
-        <span asp-validation-for="TenantId" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="StartDate" class="form-label"></label>
-        <input asp-for="StartDate" class="form-control" />
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="EndDate" class="form-label"></label>
-        <input asp-for="EndDate" class="form-control" />
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="RentPrice" class="form-label"></label>
-        <input asp-for="RentPrice" class="form-control" />
-        <span asp-validation-for="RentPrice" class="text-danger"></span>
-    </div>
-
-    <button type="submit" class="btn btn-primary">Lưu</button>
-    <a asp-action="Index" class="btn btn-secondary">Hủy</a>
-</form>
+            room.addEventListener('change', function () {
+                const listed = room.selectedOptions[0].dataset.rent;
+                if (listed) rent.value = Math.round(parseFloat(listed)).toLocaleString('vi-VN');
+                const url = new URL(link.href);
+                if (room.value) url.searchParams.set('roomId', room.value); else url.searchParams.delete('roomId');
+                link.href = url.pathname + url.search;
+                fill();
+            });
+            rent.addEventListener('input', fill);
+            show();
+        })();
+    </script>
+}

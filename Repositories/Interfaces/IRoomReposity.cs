@@ -6,11 +6,11 @@ namespace NhaTroManagement.Repositories.Interfaces
     {
         Task<List<Room>> GetAllAsync();
         Task<Room?> GetByIdAsync(int id);
-        Task<bool> ExistsByCodeAsync(string roomCode, int? excludeId = null);
+        Task<bool> ExistsByCodeAsync(int propertyId, string roomCode, int? excludeId = null);
         Task AddAsync(Room room);
         Task UpdateAsync(Room room);
-
-        // Thêm phương thức UpdateStatusAsync vào đây
+        Task DeleteAsync(Room room);
+        Task<bool> HasContractsAsync(int roomId);
         Task UpdateStatusAsync(int roomId, RoomStatus status);
     }
 }

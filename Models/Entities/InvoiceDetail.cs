@@ -15,5 +15,9 @@
         public decimal Amount { get; set; }
 
         public string? Note { get; set; } // 🆕 Ghi chú cho Other/Discount (VD: "Sửa vòi nước")
+
+        // Dòng sửa chữa khách chịu: lần sửa được tính vào hóa đơn này
+        public int? RepairId { get; set; }
+        public Repair? Repair { get; set; }
     }
 }

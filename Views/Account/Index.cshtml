@@ -1,0 +1,39 @@
+﻿@model ProfileViewModel
+@{
+    ViewData["Title"] = "Tài khoản";
+}
+
+<div class="page-head"><h1 class="page-title">Tài khoản</h1></div>
+<partial name="_Alerts" />
+
+<div class="split">
+    <section aria-labelledby="ho-so">
+        <h2 class="section-title mb-3" id="ho-so">Thông tin đăng nhập</h2>
+        <form asp-action="Index" method="post">
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" autocomplete="name" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Username" class="form-label"></label>
+                <input asp-for="Username" class="form-control" autocomplete="username" autocapitalize="none" />
+                <span asp-validation-for="Username" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Lưu</button>
+        </form>
+    </section>
+    <section aria-labelledby="mat-khau">
+        <h2 class="section-title mb-3" id="mat-khau">Mật khẩu và mã khôi phục</h2>
+        <p>Đổi mật khẩu khi có người khác biết, hoặc khi mất điện thoại đang đăng nhập.</p>
+        <p><a class="btn btn-secondary" asp-action="ChangePassword">Đổi mật khẩu</a></p>
+        <p class="mt-4">@(Model.HasRecoveryCode ? "Đã có mã khôi phục. Tạo mã mới nếu bạn không tìm thấy mã đã ghi; mã cũ sẽ hết hiệu lực." : "Chưa có mã khôi phục. Không có mã thì khi quên mật khẩu sẽ rất khó lấy lại.")</p>
+        <form asp-action="NewRecoveryCode" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="currentPassword">Mật khẩu hiện tại</label>
+                <input type="password" class="form-control" id="currentPassword" name="currentPassword" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn btn-secondary">Tạo mã khôi phục mới</button>
+        </form>
+    </section>
+</div>

@@ -1,4 +1,6 @@
-﻿namespace NhaTroManagement.Models.ViewModels
+﻿using NhaTroManagement.Models.Entities;
+
+namespace NhaTroManagement.Models.ViewModels
 {
     public class InvoiceBatchPreviewViewModel
     {
@@ -18,6 +20,13 @@
         public decimal WaterQuantity { get; set; }
         public decimal WaterAmount { get; set; }
         public decimal ServiceAmount { get; set; }
+        public List<ServiceLine> ServiceLines { get; set; } = new();
+        public decimal ElectricityUnitPrice { get; set; }
+        public decimal WaterUnitPrice { get; set; }
+
+        // Sửa chữa khách chịu đã làm xong, chưa tính vào hóa đơn nào
+        public List<Repair> RepairCharges { get; set; } = new();
+        public decimal RepairAmount => RepairCharges.Sum(r => r.ActualCost ?? 0);
 
         public decimal GrossAmount { get; set; }
         public decimal AdvanceDeducted { get; set; }

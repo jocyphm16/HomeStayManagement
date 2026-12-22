@@ -7,15 +7,16 @@ namespace NhaTroManagement.Helpers
 {
     public static class InvoicePdfGenerator
     {
-        public static byte[] Generate(Invoice invoice, SystemSettings settings)
+        public static byte[] Generate(Invoice invoice, Property property)
         {
             byte[]? qrBytes = null;
             var remaining = invoice.TotalAmount - invoice.PaidAmount;
-            if (remaining > 0 && !string.IsNullOrEmpty(settings.BankBin) && !string.IsNullOrEmpty(settings.BankAccountNumber))
+            var isCancelled = invoice.Status == InvoiceStatus.Cancelled;
+            if (remaining > 0 && !isCancelled && !string.IsNullOrEmpty(property.BankBin) && !string.IsNullOrEmpty(property.BankAccountNumber))
             {
                 var payload = VietQrHelper.BuildPayload(
-                    settings.BankBin, settings.BankAccountNumber,
-                    settings.BankAccountHolder ?? "", remaining, invoice.InvoiceCode);
+                    property.BankBin, property.BankAccountNumber,
+                    property.BankAccountHolder ?? "", remaining, invoice.InvoiceCode);
                 qrBytes = VietQrHelper.GeneratePng(payload);
             }
 
@@ -31,11 +32,13 @@ namespace NhaTroManagement.Helpers
                     {
                         col.Item().Text("HÓA ĐƠN TIỀN PHÒNG").FontSize(16).Bold().AlignCenter();
                         col.Item().Text($"Mã: {invoice.InvoiceCode}  •  Kỳ: {invoice.Period}").AlignCenter().FontSize(9);
-                        if (!string.IsNullOrEmpty(settings.OwnerName))
+                        if (isCancelled)
+                            col.Item().Text("ĐÃ HỦY - KHÔNG THANH TOÁN").Bold().FontColor(Colors.Red.Medium).AlignCenter();
+                        if (!string.IsNullOrEmpty(property.OwnerName))
                         {
-                            col.Item().PaddingTop(5).Text($"Bên cho thuê: {settings.OwnerName}").FontSize(9);
-                            if (!string.IsNullOrEmpty(settings.OwnerPhone))
-                                col.Item().Text($"SĐT: {settings.OwnerPhone}").FontSize(9);
+                            col.Item().PaddingTop(5).Text($"Bên cho thuê: {property.OwnerName}").FontSize(9);
+                            if (!string.IsNullOrEmpty(property.OwnerPhone))
+                                col.Item().Text($"SĐT: {property.OwnerPhone}").FontSize(9);
                         }
                     });
 
@@ -70,8 +73,9 @@ namespace NhaTroManagement.Helpers
                                     InvoiceItemType.Rent => "Tiền phòng",
                                     InvoiceItemType.Electricity => "Tiền điện",
                                     InvoiceItemType.Water => "Tiền nước",
-                                    InvoiceItemType.Service => "Dịch vụ cố định",
+                                    InvoiceItemType.Service => string.IsNullOrEmpty(d.Note) ? "Dịch vụ" : d.Note,
                                     InvoiceItemType.Other => $"Phí khác{(string.IsNullOrEmpty(d.Note) ? "" : $" ({d.Note})")}",
+                                    InvoiceItemType.Repair => $"Sửa chữa{(string.IsNullOrEmpty(d.Note) ? "" : $" ({d.Note})")}",
                                     InvoiceItemType.Discount => $"Giảm trừ{(string.IsNullOrEmpty(d.Note) ? "" : $" ({d.Note})")}",
                                     _ => d.ItemType.ToString()
                                 };
@@ -95,14 +99,9 @@ namespace NhaTroManagement.Helpers
                             row.RelativeItem().Text("Trừ tạm ứng:");
                             row.RelativeItem().AlignRight().Text($"-{invoice.AdvanceDeducted:N0}đ");
                         });
-                        col.Item().Row(row =>
-                        {
-                            row.RelativeItem().Text("Nợ kỳ trước:");
-                            row.RelativeItem().AlignRight().Text($"+{invoice.PreviousDebtAmount:N0}đ");
-                        });
                         col.Item().PaddingTop(5).Row(row =>
                         {
-                            row.RelativeItem().Text("TỔNG PHẢI THU:").Bold().FontSize(12);
+                            row.RelativeItem().Text("TỔNG HÓA ĐƠN KỲ NÀY:").Bold().FontSize(12);
                             row.RelativeItem().AlignRight().Text($"{invoice.TotalAmount:N0}đ").Bold().FontSize(12);
                         });
                         col.Item().Row(row =>
@@ -115,6 +114,15 @@ namespace NhaTroManagement.Helpers
                             row.RelativeItem().Text("Còn phải thu:").Bold();
                             row.RelativeItem().AlignRight().Text($"{remaining:N0}đ").Bold();
                         });
+                        if (invoice.PreviousDebtAmount > 0)
+                        {
+                            // Chỉ để khách biết, không cộng vào tổng hóa đơn (BR40)
+                            col.Item().PaddingTop(5).Row(row =>
+                            {
+                                row.RelativeItem(2).Text("Nợ các kỳ trước lúc lập (chưa gồm ở trên):").FontSize(9);
+                                row.RelativeItem().AlignRight().Text($"{invoice.PreviousDebtAmount:N0}đ").FontSize(9);
+                            });
+                        }
 
                         if (qrBytes != null)
                         {
@@ -122,7 +130,7 @@ namespace NhaTroManagement.Helpers
                             {
                                 qrCol.Item().Text("Quét mã để chuyển khoản").FontSize(9).AlignCenter();
                                 qrCol.Item().Height(120).Image(qrBytes);
-                                qrCol.Item().Text($"{settings.BankAccountHolder} - {settings.BankAccountNumber}")
+                                qrCol.Item().Text($"{property.BankAccountHolder} - {property.BankAccountNumber}")
                                     .FontSize(8).AlignCenter();
                             });
                         }

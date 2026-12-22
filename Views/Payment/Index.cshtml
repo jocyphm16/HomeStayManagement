@@ -1,0 +1,54 @@
+﻿@model PaymentHistoryViewModel
+@{
+    ViewData["Title"] = "Các lần thu tiền " + PeriodName(Model.Period);
+    var valid = Model.Valid;
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Invoice" asp-action="Index" asp-route-period="@Model.Period">Hóa đơn @PeriodName(Model.Period)</a></li><li class="breadcrumb-item active" aria-current="page">Các lần thu tiền</li></ol>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Tiền thu được @PeriodName(Model.Period)</h1>
+        <p class="page-lead">Tính theo ngày nhận tiền, gồm cả tiền trả cho hóa đơn tháng trước. Chưa gồm tiền cọc, tạm ứng.</p>
+    </div>
+    <nav class="toolbar" aria-label="Đổi tháng">
+        <a class="btn btn-secondary" asp-action="Index" asp-route-period="@ShiftPeriod(Model.Period, -1)">Tháng trước</a>
+        <a class="btn btn-secondary" asp-action="Index" asp-route-period="@ShiftPeriod(Model.Period, 1)">Tháng sau</a>
+    </nav>
+</div>
+
+<div class="split">
+    <dl class="facts num">
+        <dt>Tiền mặt</dt><dd>@Money(Model.Total(PaymentMethod.TienMat))</dd>
+        <dt>Chuyển khoản</dt><dd>@Money(Model.Total(PaymentMethod.ChuyenKhoan))</dd>
+        @if (Model.Total(PaymentMethod.ChuaRo) > 0)
+        {
+            <dt>Chưa rõ hình thức<span class="cell-note d-block">ghi trước khi phần mềm lưu hình thức thu</span></dt><dd>@Money(Model.Total(PaymentMethod.ChuaRo))</dd>
+        }
+        <dt class="is-total">Cộng</dt><dd class="is-total">@Money(valid.Sum(p => p.Amount))</dd>
+    </dl>
+    <div></div>
+</div>
+
+@if (Model.Payments.Count == 0)
+{
+    <div class="sheet empty section"><p>Chưa thu khoản nào trong tháng này.</p></div>
+}
+else
+{
+    <table class="table table-stack section">
+        <thead><tr><th scope="col">Ngày</th><th scope="col">Phòng</th><th scope="col">Hóa đơn</th><th scope="col">Hình thức</th><th scope="col" class="is-money">Số tiền</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Payments)
+            {
+                var cancelled = p.CancelledAt != null;
+                <tr class="@(cancelled ? "is-cancelled" : null)">
+                    <th scope="row" class="is-lead"><span>@p.PaymentDate.ToString("dd/MM HH:mm") <span class="room-code d-md-none ms-2">@p.Invoice?.Contract?.Room?.RoomCode</span></span></th>
+                    <td class="d-none d-md-table-cell"><span class="room-code">@p.Invoice?.Contract?.Room?.RoomCode</span> @p.Invoice?.Contract?.Tenant?.FullName</td>
+                    <td data-label="Hóa đơn"><a asp-controller="Invoice" asp-action="Details" asp-route-id="@p.InvoiceId">@Capitalize(PeriodName(p.Invoice?.Period ?? ""))</a></td>
+                    <td data-label="Hình thức"><span>@MethodName(p.Method)@if (p.TransactionCode != null) {<text>, mã </text><span translate="no">@p.TransactionCode</span>}@if (cancelled) {<span class="cell-note d-block">Đã hủy: @p.CancelReason</span>}</span></td>
+                    <td class="is-money" data-label="Số tiền">@p.Amount.ToString("N0")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

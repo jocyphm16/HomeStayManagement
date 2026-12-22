@@ -1,0 +1,15 @@
+﻿@model TenantViewModel
+@{
+    ViewData["Title"] = "Sửa thông tin khách";
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Khách thuê</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">@Model.FullName</a></li><li class="breadcrumb-item active" aria-current="page">Sửa thông tin</li></ol>
+<div class="page-head"><h1 class="page-title">Sửa thông tin khách</h1></div>
+
+<form asp-action="Edit" method="post" class="form-narrow">
+    <partial name="_Form" />
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Quay lại</a>
+    </div>
+</form>

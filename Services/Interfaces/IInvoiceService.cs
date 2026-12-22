@@ -12,6 +12,9 @@ namespace NhaTroManagement.Services.Interfaces
 
         Task<List<Invoice>> GetAllAsync();
         Task<Invoice?> GetByIdAsync(int id);
+        Task<InvoiceLedgerViewModel> GetLedgerAsync(string period);
+        Task<InvoiceDetailsViewModel?> GetDetailsAsync(int id);
+        Task<List<DebtorViewModel>> GetDebtorsAsync();
         Task<(bool Success, string? Error)> CancelAsync(int invoiceId);
     }
 }

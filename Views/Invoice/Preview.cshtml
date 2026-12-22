@@ -1,83 +1,111 @@
-﻿@model NhaTroManagement.Models.ViewModels.InvoiceBatchPreviewViewModel
+﻿@model InvoiceBatchPreviewViewModel
 @{
-    ViewData["Title"] = "Xem trước hóa đơn";
+    ViewData["Title"] = "Lập hóa đơn " + PeriodName(Model.Period);
+    var ready = Model.Rows.Count(r => !r.AlreadyInvoiced && !r.MissingMeterReading);
+    var missing = Model.Rows.Where(r => r.MissingMeterReading).Select(r => r.RoomCode).ToList();
+    var done = Model.Rows.Where(r => r.AlreadyInvoiced).Select(r => r.RoomCode).ToList();
 }
 
-<h3>Xem trước hóa đơn — Kỳ @Model.Period</h3>
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index" asp-route-period="@Model.Period">Hóa đơn</a></li><li class="breadcrumb-item active" aria-current="page">Lập hóa đơn</li></ol>
+<div class="page-head">
+    <h1 class="page-title">Lập hóa đơn @PeriodName(Model.Period)</h1>
+    <form method="get" class="toolbar">
+        <input type="month" name="period" value="@Model.Period" class="form-control" style="width: 190px" aria-label="Tháng" />
+        <button type="submit" class="btn btn-secondary">Đổi tháng</button>
+    </form>
+</div>
 
-@if (TempData["Errors"] is List<string> errors && errors.Any())
+<partial name="_Alerts" />
+@if (missing.Count > 0)
 {
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            @foreach (var err in errors)
-            {
-                <li>@err</li>
-            }
-        </ul>
-    </div>
+    <div class="alert alert-warning">Chưa có chỉ số nên chưa lập được: @string.Join(", ", missing). <a asp-controller="MeterReading" asp-action="Index" asp-route-period="@Model.Period">Ghi điện nước</a></div>
+}
+@if (done.Count > 0)
+{
+    <p class="text-muted">Đã có hóa đơn: @string.Join(", ", done).</p>
 }
 
-<form method="get" class="mb-3 d-flex gap-2" style="max-width: 300px;">
-    <input type="month" name="period" value="@Model.Period" class="form-control" />
-    <button type="submit" class="btn btn-secondary">Xem</button>
-</form>
-
-<form asp-action="Confirm" method="post"
-      onsubmit="return confirm('Xác nhận tạo hóa đơn cho kỳ @Model.Period?');">
-    <input type="hidden" asp-for="Period" />
-
-    <table class="table table-bordered align-middle">
-        <thead>
-            <tr>
-                <th>Phòng</th>
-                <th>Người thuê</th>
-                <th>Tổng (tạm tính)</th>
-                <th>Phí khác</th>
-                <th>Giảm trừ</th>
-                <th>Ghi chú</th>
-            </tr>
-        </thead>
-        <tbody>
-            @for (int i = 0; i < Model.Rows.Count; i++)
-            {
-                var row = Model.Rows[i];
+@if (ready == 0)
+{
+    <div class="empty"><p>Không còn phòng nào cần lập hóa đơn cho @PeriodName(Model.Period).</p></div>
+}
+else
+{
+    <form asp-action="Confirm" method="post">
+        <input type="hidden" asp-for="Period" />
+        <div class="table-scroll"><table class="table table-stack table-wide" id="bang-lap">
+            <thead>
                 <tr>
-                    <td>@row.RoomCode</td>
-                    <td>@row.TenantName</td>
-
-                    @if (row.AlreadyInvoiced)
-                    {
-                        <td colspan="4" class="text-muted">Đã có hóa đơn kỳ này</td>
-                    }
-                    else if (row.MissingMeterReading)
-                    {
-                        <td colspan="4" class="text-danger">Chưa nhập chỉ số điện/nước kỳ này</td>
-                    }
-                    else
-                    {
-                        <td>
-                            <strong>@row.TotalAmount.ToString("N0")đ</strong>
-                            <br /><small class="text-muted">Phòng @row.RentAmount.ToString("N0") + Điện @row.ElectricityAmount.ToString("N0") + Nước @row.WaterAmount.ToString("N0") + DV @row.ServiceAmount.ToString("N0")</small>
-                            <input type="hidden" asp-for="Rows[i].ContractId" />
-                        </td>
-                        <td style="width:120px">
-                            <input asp-for="Rows[i].OtherFeeAmount" class="form-control form-control-sm" placeholder="0" />
-                        </td>
-                        <td style="width:120px">
-                            <input asp-for="Rows[i].DiscountAmount" class="form-control form-control-sm" placeholder="0" />
-                        </td>
-                        <td>
-                            <input asp-for="Rows[i].OtherFeeNote" class="form-control form-control-sm mb-1" placeholder="Ghi chú phí khác" />
-                            <input asp-for="Rows[i].DiscountNote" class="form-control form-control-sm" placeholder="Ghi chú giảm trừ" />
-                        </td>
-                    }
+                    <th scope="col">Phòng</th>
+                    <th scope="col" class="is-money">Tiền phòng</th>
+                    <th scope="col" class="is-money">Điện</th>
+                    <th scope="col" class="is-money">Nước</th>
+                    <th scope="col" class="is-money">Dịch vụ</th>
+                    <th scope="col">Phí khác</th>
+                    <th scope="col">Giảm trừ</th>
+                    <th scope="col" class="is-money">Cộng</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-
-    @if (Model.Rows.Any(r => !r.AlreadyInvoiced && !r.MissingMeterReading))
-    {
-        <button type="submit" class="btn btn-primary">Xác nhận tạo hóa đơn</button>
-    }
-</form>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Rows.Count; i++)
+                {
+                    var row = Model.Rows[i];
+                    if (row.AlreadyInvoiced || row.MissingMeterReading) { continue; }
+                    <tr data-base="@row.TotalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <th scope="row" class="is-lead">
+                            <span><span class="room-code">@row.RoomCode</span> <span class="d-md-block">@row.TenantName</span>
+                            @if (row.PreviousDebtAmount > 0)
+                            {
+                                <span class="cell-note text-danger d-block">Còn nợ các kỳ trước: @Money(row.PreviousDebtAmount) (chưa gồm, thu ở hóa đơn kỳ đó)</span>
+                            }
+                            @foreach (var repair in row.RepairCharges)
+                            {
+                                <span class="cell-note d-block">Cộng sửa chữa khách chịu: @Money(repair.ActualCost ?? 0), @repair.Title</span>
+                            }
+                            </span>
+                            <input type="hidden" name="Rows.Index" value="@i" />
+                            <input type="hidden" asp-for="Rows[i].ContractId" />
+                        </th>
+                        <td class="is-money" data-label="Tiền phòng"><span>@row.RentAmount.ToString("N0")@if (row.AdvanceDeducted > 0) {<span class="cell-note d-block">trừ tạm ứng @row.AdvanceDeducted.ToString("N0")</span>}</span></td>
+                        <td class="is-money" data-label="Điện"><span>@row.ElectricityAmount.ToString("N0")<span class="cell-note d-block">@row.ElectricityQuantity.ToString("0.##") số</span></span></td>
+                        <td class="is-money" data-label="Nước"><span>@row.WaterAmount.ToString("N0")<span class="cell-note d-block">@row.WaterQuantity.ToString("0.##") số</span></span></td>
+                        <td class="is-money @(row.ServiceLines.Count == 0 ? "is-empty" : null)" data-label="Dịch vụ"><span>@row.ServiceAmount.ToString("N0")@foreach (var line in row.ServiceLines) {<span class="cell-note d-block">@line.Name@(line.Basis == "" ? "" : ", " + line.Basis)</span>}</span></td>
+                        <td data-label="Phí khác">
+                            <div class="adjust">
+                                <input asp-for="Rows[i].OtherFeeAmount" class="form-control form-control-sm num" inputmode="numeric" placeholder="0" aria-label="Phí khác của @row.RoomCode" data-plus />
+                                <input asp-for="Rows[i].OtherFeeNote" class="form-control form-control-sm" placeholder="Lý do" aria-label="Lý do phí khác của @row.RoomCode" />
+                            </div>
+                        </td>
+                        <td data-label="Giảm trừ">
+                            <div class="adjust">
+                                <input asp-for="Rows[i].DiscountAmount" class="form-control form-control-sm num" inputmode="numeric" placeholder="0" aria-label="Giảm trừ của @row.RoomCode" data-minus />
+                                <input asp-for="Rows[i].DiscountNote" class="form-control form-control-sm" placeholder="Lý do" aria-label="Lý do giảm trừ của @row.RoomCode" />
+                            </div>
+                        </td>
+                        <td class="is-money" data-label="Cộng"><strong data-total>@row.TotalAmount.ToString("N0")đ</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table></div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Lập @ready hóa đơn</button>
+            <a class="btn btn-secondary" asp-action="Index" asp-route-period="@Model.Period">Quay lại</a>
+        </div>
+    </form>
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/billing.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script>
+        // Cộng lại ngay khi gõ phí khác hoặc giảm trừ. Máy chủ vẫn tự tính lại khi lập.
+        document.querySelectorAll('#bang-lap tr[data-base]').forEach(function (row) {
+            const base = parseFloat(row.dataset.base), plus = row.querySelector('[data-plus]'), minus = row.querySelector('[data-minus]'), total = row.querySelector('[data-total]');
+            row.addEventListener('input', function () {
+                const value = base + NhaTro.parseMoney(plus.value) - NhaTro.parseMoney(minus.value);
+                total.textContent = NhaTro.money(value);
+                total.classList.toggle('text-danger', value < 0);
+            });
+        });
+    </script>
+}

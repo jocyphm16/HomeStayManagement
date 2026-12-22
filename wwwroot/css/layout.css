@@ -1,0 +1,123 @@
+/* Khung chung của mọi trang: menu bên trái trên máy tính, thanh menu dưới trên điện thoại và máy tính bảng. */
+
+body { min-height: 100vh; }
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: 1080;
+  padding: var(--space-3) var(--space-4);
+  background: var(--ink);
+  color: #fff;
+}
+.skip-link:focus { top: var(--space-4); color: #fff; }
+
+.app { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+  background: var(--surface);
+  border-right: var(--border);
+}
+.brand { padding: 0 var(--space-5); font-size: var(--text-lg); font-weight: 700; color: var(--ink); text-decoration: none; }
+.brand:hover { color: var(--enamel); }
+
+.nav-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.nav-list a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-5); color: var(--ink); text-decoration: none; }
+.nav-list a:hover { background: var(--enamel-soft); }
+.nav-list a[aria-current="page"] { background: var(--enamel); color: #fff; font-weight: 600; }
+.nav-list a:focus-visible, .brand:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); }
+.nav-list a[aria-current="page"]:focus-visible { box-shadow: inset 0 0 0 3px var(--attention); }
+
+.logout { margin: 0 var(--space-5); padding-top: var(--space-2); border-top: var(--border); }
+.logout button { min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--ink-soft); }
+.logout button:hover { color: var(--ink); text-decoration: underline; }
+
+.page { min-width: 0; padding: 26px 36px var(--space-7); }
+.page-inner { max-width: var(--content-max); }
+.page:focus { outline: 0; box-shadow: none; }
+
+/* Tiêu đề trang. Các trang chưa thiết kế lại vẫn dùng h3 ở đầu trang. */
+.page-title, .page-inner > h3:first-child { margin: 0; font-size: var(--text-2xl); font-weight: 700; line-height: var(--leading-tight); text-wrap: balance; }
+.page-inner > h3:first-child { margin-bottom: var(--space-5); }
+.page-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-5); margin-bottom: 28px; }
+.page-lead { margin: var(--space-1) 0 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.toolbar .form-control { width: min(300px, 100%); }
+.section { margin-top: var(--space-6); }
+.section > .section-title { margin-bottom: var(--space-3); }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: var(--space-6) var(--space-7); align-items: start; }
+.split > * { min-width: 0; }
+.split-main { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+@media (max-width: 1099.98px) { .split-main { grid-template-columns: minmax(0, 1fr); } }
+.form-narrow { max-width: 500px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+.section-title { margin: 0; font-size: var(--text-xl); font-weight: 700; }
+
+.breadcrumb { --bs-breadcrumb-divider: "/"; --bs-breadcrumb-divider-color: var(--ink-soft); --bs-breadcrumb-item-active-color: var(--ink-soft); margin-bottom: var(--space-2); }
+
+/* Trang đăng nhập và trang lỗi: chưa có menu */
+.app-plain { max-width: 720px; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.login { max-width: 420px; margin: 8vh auto 0; padding: var(--space-5) var(--space-5) var(--space-6); background: var(--surface); border-top: 6px solid var(--ink); }
+.login-brand { margin: 0 0 var(--space-5); font-size: var(--text-lg); font-weight: 700; color: var(--enamel); }
+.login .page-title { margin-bottom: var(--space-4); }
+.recovery-code { padding: var(--space-4); border: 2px solid var(--enamel); font-size: var(--text-lg); font-weight: 700; text-align: center; letter-spacing: .04em; }
+.room-title { font-size: var(--text-xl); font-weight: 700; line-height: var(--leading-tight); }
+
+.bottom-nav, .more-menu { display: none; }
+
+@media (max-width: 991.98px) {
+  .app { display: block; padding-bottom: var(--bottom-nav-height); }
+  .sidebar { display: none; }
+  .page { padding: 20px var(--space-5) var(--space-6); }
+
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1030;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--surface);
+    border-top: var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bottom-nav a, .bottom-nav button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--bottom-nav-height);
+    padding: 0 var(--space-1);
+    border: 0;
+    border-top: 4px solid transparent;
+    background: none;
+    color: var(--ink);
+    text-align: center;
+    text-decoration: none;
+  }
+  .bottom-nav [aria-current="page"], .bottom-nav .is-current { border-top-color: var(--enamel); color: var(--enamel); font-weight: 700; }
+  .bottom-nav a:focus-visible, .bottom-nav button:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); }
+
+  .more-menu { display: flex; --bs-offcanvas-height: auto; --bs-offcanvas-bg: var(--surface); border-top: 6px solid var(--ink) !important; box-shadow: var(--shadow-overlay); }
+  .more-menu .offcanvas-header { padding: var(--space-3) var(--space-5) 0; }
+  .more-menu .offcanvas-body { padding: var(--space-2) 0 var(--space-5); }
+  .more-menu .offcanvas-title { font-size: var(--text-xl); }
+}
+
+/* Bảng của các trang chưa thiết kế lại: cuộn ngang trong khung bảng, không kéo lệch cả trang */
+@media (max-width: 767.98px) {
+  .page-inner > .table,
+  .page-inner > form > .table { display: block; overflow-x: auto; }
+}
+
+@media (max-width: 575.98px) {
+  .page { padding: 20px var(--space-4) var(--space-6); }
+  .page-title, .page-inner > h3:first-child { font-size: 1.5625rem; }
+}

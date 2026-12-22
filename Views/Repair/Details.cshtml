@@ -1,0 +1,118 @@
+﻿@model RepairDetailsViewModel
+@{
+    var r = Model.Repair;
+    var tag = RepairTag(r);
+    ViewData["Title"] = r.Title;
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Sửa chữa</a></li><li class="breadcrumb-item active" aria-current="page">@r.Room?.RoomCode</li></ol>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@r.Title</h1>
+        <p class="page-lead"><a class="room-code" asp-controller="Room" asp-action="Details" asp-route-id="@r.RoomId" asp-fragment="sua-chua">@r.Room?.RoomCode</a>, @(r.Source == RepairSource.KhachBao ? "khách báo" : "chủ trọ tự thấy") ngày @r.ReportedDate.ToString("dd/MM/yyyy"). <span class="tag @tag.Class">@tag.Text</span></p>
+    </div>
+</div>
+<partial name="_Alerts" />
+
+<div class="split">
+    <section aria-label="Thông tin">
+        <dl class="facts">
+            @if (r.Kind == RepairKind.LapThem)
+            {
+                <dt>Đồ lắp thêm</dt><dd>@r.NewAssetName, @r.NewAssetQuantity cái</dd>
+            }
+            else
+            {
+                <dt>Món đồ</dt><dd>@(r.Asset?.Name ?? "Không gắn với món đồ nào")</dd>
+            }
+            @if (!string.IsNullOrEmpty(r.Description))
+            {
+                <dt>Mô tả</dt><dd>@r.Description</dd>
+            }
+            @if (r.WorkerName != null || r.WorkerPhone != null)
+            {
+                <dt>Thợ</dt><dd>@r.WorkerName@if (r.WorkerPhone != null) {<text>, </text><a href="tel:@r.WorkerPhone">@r.WorkerPhone</a>}</dd>
+            }
+            @if (r.ScheduledDate.HasValue)
+            {
+                <dt>Ngày hẹn</dt><dd class="num">@r.ScheduledDate.Value.ToString("dd/MM/yyyy")</dd>
+            }
+            @if (r.EstimatedCost.HasValue)
+            {
+                <dt>Chi phí dự kiến</dt><dd class="num">@Money(r.EstimatedCost.Value)</dd>
+            }
+            @if (r.Status == RepairStatus.HoanThanh)
+            {
+                <dt>Làm xong</dt><dd class="num">@r.CompletedDate?.ToString("dd/MM/yyyy")</dd>
+                <dt>Chi phí thực tế</dt><dd class="num">@Money(r.ActualCost ?? 0)</dd>
+                <dt>Ai chịu tiền</dt><dd>@PayerName(r.Payer)@if (r.Payer == RepairPayer.Khach) {<span class="cell-note d-block">@(Model.IsBilled ? "Đã cộng vào hóa đơn" : "Sẽ cộng vào hóa đơn kế tiếp")</span>}</dd>
+                @if (!string.IsNullOrEmpty(r.Result))
+                {
+                    <dt>Đã làm</dt><dd>@r.Result</dd>
+                }
+            }
+            @if (r.Status == RepairStatus.DaHuy)
+            {
+                <dt>Lý do hủy</dt><dd>@r.CancelReason</dd>
+            }
+        </dl>
+    </section>
+
+    <div>
+        @if (r.IsOpen)
+        {
+            <section aria-labelledby="hen-tho">
+                <h2 class="section-title mb-2" id="hen-tho">Hẹn thợ</h2>
+                <form asp-action="Assign" asp-route-id="@r.Id" method="post">
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Assign.WorkerName" class="form-label"></label>
+                            <input asp-for="Assign.WorkerName" class="form-control" autocomplete="off" />
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Assign.WorkerPhone" class="form-label"></label>
+                            <input asp-for="Assign.WorkerPhone" type="tel" class="form-control" autocomplete="off" />
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Assign.ScheduledDate" class="form-label"></label>
+                            <input asp-for="Assign.ScheduledDate" class="form-control" />
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="Assign.EstimatedCost" class="form-label"></label>
+                            <input asp-for="Assign.EstimatedCost" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Lưu lịch hẹn</button>
+                </form>
+            </section>
+        }
+        @if (r.IsOpen || (r.Status == RepairStatus.HoanThanh && !Model.IsBilled))
+        {
+            <section class="@(r.IsOpen ? "section" : null)" aria-labelledby="ket-qua">
+                <h2 class="section-title mb-2" id="ket-qua">@(r.IsOpen ? "Ghi kết quả" : "Sửa kết quả")</h2>
+                @if (!Model.RoomHasTenant)
+                {
+                    <p class="text-muted">Phòng đang trống nên tiền sửa chỉ có thể do chủ trọ chịu.</p>
+                }
+                <form asp-action="Result" asp-route-id="@r.Id" method="post">
+                    <partial name="_ResultFields" model="Model.Result" view-data="@(new ViewDataDictionary(ViewData) { ["Prefix"] = "Result" })" />
+                    <button type="submit" class="btn btn-primary">@(r.IsOpen ? "Đã làm xong" : "Lưu")</button>
+                </form>
+            </section>
+        }
+        @if (r.IsOpen)
+        {
+            <section class="section" aria-labelledby="huy-viec">
+                <h2 class="section-title mb-2" id="huy-viec">Không sửa nữa</h2>
+                <details class="disclosure">
+                    <summary>Hủy việc này</summary>
+                    <form asp-action="Cancel" asp-route-id="@r.Id" method="post">
+                        <label class="visually-hidden" for="ly-do">Lý do hủy</label>
+                        <input class="form-control" id="ly-do" name="reason" placeholder="Lý do, ví dụ khách tự sửa" required />
+                        <button type="submit" class="btn btn-outline-danger">Hủy việc</button>
+                    </form>
+                </details>
+            </section>
+        }
+    </div>
+</div>

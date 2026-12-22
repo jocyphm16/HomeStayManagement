@@ -24,6 +24,14 @@ namespace NhaTroManagement.Repositories.Implementations
             return await _context.Tenants.FindAsync(id);
         }
 
+        public async Task<Tenant?> GetByIdentityNumberAsync(string number, int? excludeId = null)
+        {
+            var value = number.Trim();
+            return await _context.Tenants
+                .OrderBy(t => t.Id)
+                .FirstOrDefaultAsync(t => t.IdentityCardNumber == value && (excludeId == null || t.Id != excludeId));
+        }
+
         public async Task AddAsync(Tenant tenant)
         {
             _context.Tenants.Add(tenant);

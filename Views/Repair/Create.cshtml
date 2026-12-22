@@ -1,0 +1,138 @@
+﻿@model RepairInput
+@{
+    ViewData["Title"] = "Ghi sửa chữa";
+    var payers = new[] { (RepairPayer.ChuTro, "Chủ trọ chịu"), (RepairPayer.Khach, "Khách chịu, cộng vào hóa đơn kế tiếp") };
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Sửa chữa</a></li><li class="breadcrumb-item active" aria-current="page">Ghi sửa chữa</li></ol>
+<div class="page-head"><div><h1 class="page-title">Ghi sửa chữa</h1><p class="page-lead">Ghi khi khách báo hỏng, khi tự phát hiện, hoặc ghi lại việc đã làm xong.</p></div></div>
+
+<form asp-action="Create" method="post" class="form-narrow" id="ghi-sua-chua">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="RoomId" class="form-label"></label>
+            <select asp-for="RoomId" class="form-select">
+                <option value="">Chọn phòng</option>
+                @foreach (var room in Model.Rooms)
+                {
+                    <option value="@room.Id">@room.RoomCode</option>
+                }
+            </select>
+            <span asp-validation-for="RoomId" class="text-danger"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="ReportedDate" class="form-label"></label>
+            <input asp-for="ReportedDate" class="form-control" />
+        </div>
+    </div>
+    <fieldset class="mb-3">
+        <legend class="form-label">Việc</legend>
+        <div class="choice">
+            <label class="form-check"><input class="form-check-input" type="radio" asp-for="Kind" value="@RepairKind.SuaChua" /> Sửa đồ hoặc phòng</label>
+            <label class="form-check"><input class="form-check-input" type="radio" asp-for="Kind" value="@RepairKind.LapThem" /> Lắp thêm đồ mới</label>
+        </div>
+    </fieldset>
+    <div class="mb-3" data-kind="@((int)RepairKind.SuaChua)">
+        <label asp-for="AssetId" class="form-label"></label>
+        <select asp-for="AssetId" class="form-select" aria-describedby="goi-y-do">
+            <option value="">Không gắn với món đồ nào (tường, ống nước...)</option>
+            @foreach (var asset in Model.Assets)
+            {
+                <option value="@asset.Id" data-room="@asset.RoomId">@asset.Name@(asset.Condition == AssetCondition.Tot ? "" : $" ({ConditionName(asset.Condition)})")</option>
+            }
+        </select>
+        <div class="form-text" id="goi-y-do">Sửa xong, món đồ được ghi lại là tốt.</div>
+    </div>
+    <div class="row" data-kind="@((int)RepairKind.LapThem)">
+        <div class="col-12 mb-3">
+            <label asp-for="NewAssetName" class="form-label"></label>
+            <input asp-for="NewAssetName" class="form-control" autocomplete="off" placeholder="Ví dụ: kệ bếp inox" />
+            <span asp-validation-for="NewAssetName" class="text-danger"></span>
+        </div>
+        <div class="col-6 mb-3">
+            <label asp-for="NewAssetQuantity" class="form-label"></label>
+            <input asp-for="NewAssetQuantity" type="number" min="1" class="form-control num" />
+        </div>
+        <div class="col-6 mb-3">
+            <label asp-for="NewAssetValue" class="form-label"></label>
+            <input asp-for="NewAssetValue" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" />
+        </div>
+        <p class="form-text col-12 mt-0">Làm xong, món đồ tự vào danh sách đồ của phòng.</p>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" autocomplete="off" placeholder="Ví dụ: máy lạnh chảy nước, thay vòi sen" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+    <fieldset class="mb-3">
+        <legend class="form-label">Ai báo</legend>
+        <div class="choice">
+            <label class="form-check"><input class="form-check-input" type="radio" asp-for="Source" value="@RepairSource.KhachBao" /> Khách báo</label>
+            <label class="form-check"><input class="form-check-input" type="radio" asp-for="Source" value="@RepairSource.TuPhatHien" /> Chủ trọ tự thấy</label>
+        </div>
+    </fieldset>
+
+    <fieldset class="section">
+        <legend class="section-title mb-2">Hẹn thợ (nếu có)</legend>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Assign.WorkerName" class="form-label"></label>
+                <input asp-for="Assign.WorkerName" class="form-control" autocomplete="off" />
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Assign.WorkerPhone" class="form-label"></label>
+                <input asp-for="Assign.WorkerPhone" type="tel" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Assign.WorkerPhone" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Assign.ScheduledDate" class="form-label"></label>
+                <input asp-for="Assign.ScheduledDate" class="form-control" />
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Assign.EstimatedCost" class="form-label"></label>
+                <input asp-for="Assign.EstimatedCost" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" />
+            </div>
+        </div>
+    </fieldset>
+
+    <div class="section">
+        <label class="form-check mb-3"><input class="form-check-input" type="checkbox" asp-for="AlreadyDone" /> Đã làm xong, ghi luôn kết quả</label>
+        <div data-done>
+            <partial name="_ResultFields" model="Model.Result" view-data="@(new ViewDataDictionary(ViewData) { ["Prefix"] = "Result" })" />
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu</button>
+        <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+    </div>
+</form>
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('ghi-sua-chua');
+            const room = form.querySelector('[name="RoomId"]'), asset = form.querySelector('[name="AssetId"]'), done = form.querySelector('[name="AlreadyDone"][type="checkbox"]');
+            // Chỉ hiện đồ của phòng đang chọn
+            function rooms() {
+                asset.querySelectorAll('option[data-room]').forEach(function (o) {
+                    o.hidden = o.disabled = o.dataset.room !== room.value;
+                    if (o.hidden && o.selected) asset.value = '';
+                });
+            }
+            function kinds() {
+                const kind = form.querySelector('[name="Kind"]:checked').value === 'LapThem' ? '@((int)RepairKind.LapThem)' : '@((int)RepairKind.SuaChua)';
+                form.querySelectorAll('[data-kind]').forEach(function (el) { el.hidden = el.dataset.kind !== kind; });
+            }
+            function result() { form.querySelector('[data-done]').hidden = !done.checked; }
+            room.addEventListener('change', rooms);
+            form.querySelectorAll('[name="Kind"]').forEach(function (r) { r.addEventListener('change', kinds); });
+            done.addEventListener('change', result);
+            rooms(); kinds(); result();
+        })();
+    </script>
+}

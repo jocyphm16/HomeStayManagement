@@ -1,0 +1,24 @@
+/* Hóa đơn và điện nước */
+.adjust { display: grid; grid-template-columns: 96px minmax(84px, 1fr); gap: var(--space-2); }
+.qr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin: 0; }
+.qr img { background: #fff; border: var(--border); }
+.qr figcaption { flex: 1 1 200px; }
+
+.meter-input { width: 116px; text-align: right; }
+.meter-use { min-width: 150px; }
+.meter-warn { color: var(--danger); font-weight: 600; }
+@media (max-width: 767.98px) {
+  .adjust { width: 62%; grid-template-columns: minmax(0, 1fr); }
+  /* Ghi số trên điện thoại: điện bên trái, nước bên phải */
+  .meter-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }
+  .meter-table tbody tr > * { flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px; text-align: left; }
+  .meter-table tbody tr > .is-money { text-align: left; }
+  .meter-table tbody tr > .is-lead { grid-column: 1 / -1; }
+  .meter-table tbody tr > :nth-child(2) { grid-area: 2 / 1; }
+  .meter-table tbody tr > :nth-child(3) { grid-area: 3 / 1; }
+  .meter-table tbody tr > :nth-child(4) { grid-area: 4 / 1; }
+  .meter-table tbody tr > :nth-child(5) { grid-area: 2 / 2; }
+  .meter-table tbody tr > :nth-child(6) { grid-area: 3 / 2; }
+  .meter-table tbody tr > :nth-child(7) { grid-area: 4 / 2; }
+  .meter-input { width: 100%; text-align: left; }
+}

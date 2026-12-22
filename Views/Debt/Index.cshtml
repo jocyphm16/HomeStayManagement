@@ -1,28 +1,36 @@
-﻿@model List<NhaTroManagement.Models.Entities.Invoice>
+﻿@model List<DebtorViewModel>
 @{
     ViewData["Title"] = "Công nợ";
 }
 
-<h3>Danh sách công nợ</h3>
-
-<p><strong>Tổng công nợ hiện tại: @Model.Sum(i => i.TotalAmount - i.PaidAmount).ToString("N0")đ</strong></p>
-
-<table class="table table-bordered">
-    <thead>
-        <tr><th>Kỳ</th><th>Phòng</th><th>Người thuê</th><th>Tổng tiền</th><th>Đã thu</th><th>Còn thiếu</th><th></th></tr>
-    </thead>
-    <tbody>
-        @foreach (var inv in Model)
-        {
-            <tr>
-                <td>@inv.Period</td>
-                <td>@inv.Contract?.Room?.RoomCode</td>
-                <td>@inv.Contract?.Tenant?.FullName</td>
-                <td>@inv.TotalAmount.ToString("N0")</td>
-                <td>@inv.PaidAmount.ToString("N0")</td>
-                <td class="text-danger"><strong>@((inv.TotalAmount - inv.PaidAmount).ToString("N0"))</strong></td>
-                <td><a asp-controller="Invoice" asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-secondary">Thu tiền</a></td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Công nợ</h1>
+        <p class="page-lead">@(Model.Count == 0 ? "Không khách nào còn nợ." : $"Tổng công nợ hiện tại: {Money(Model.Sum(d => d.Total))}, của {Model.Count} khách.")</p>
+    </div>
+</div>
+<partial name="_Alerts" />
+@if (Model.Count > 0)
+{
+    <table class="table table-stack">
+        <thead><tr><th scope="col">Phòng</th><th scope="col">Điện thoại</th><th scope="col">Các tháng còn nợ</th><th scope="col">Trễ nhất</th><th scope="col" class="is-money">Tổng nợ</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+        <tbody>
+            @foreach (var debtor in Model)
+            {
+                <tr>
+                    <th scope="row" class="is-lead"><span><span class="room-code">@debtor.Contract.Room?.RoomCode</span> <span class="d-md-block"><a class="text-reset" asp-controller="Contract" asp-action="Details" asp-route-id="@debtor.Contract.Id">@debtor.Contract.Tenant?.FullName</a>@(debtor.Contract.Status == ContractStatus.Ended ? " (đã trả phòng)" : "")</span></span></th>
+                    <td data-label="Điện thoại"><a href="tel:@debtor.Contract.Tenant?.Phone">@debtor.Contract.Tenant?.Phone</a></td>
+                    <td data-label="Các tháng"><span>
+                        @foreach (var invoice in debtor.Invoices)
+                        {
+                            <a class="d-block" asp-controller="Invoice" asp-action="Details" asp-route-id="@invoice.Id">@Capitalize(PeriodName(invoice.Period)): @Money(invoice.TotalAmount - invoice.PaidAmount)</a>
+                        }
+                    </span></td>
+                    <td data-label="Trễ nhất">@if (debtor.LateDays > 0) {<span class="tag tag-danger">@debtor.LateDays ngày</span>} else {<span>Chưa tới hạn</span>}</td>
+                    <td class="is-money" data-label="Tổng nợ"><strong>@debtor.Total.ToString("N0")</strong></td>
+                    <td class="is-action"><a class="btn btn-sm @(debtor.LateDays > 0 ? "btn-primary" : "btn-outline-primary")" asp-controller="Invoice" asp-action="Details" asp-route-id="@debtor.Invoices[0].Id" aria-label="Thu tiền @debtor.Contract.Room?.RoomCode">Thu tiền</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

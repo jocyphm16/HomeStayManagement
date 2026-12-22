@@ -1,0 +1,41 @@
+﻿@model ContractTermsViewModel
+@{
+    ViewData["Title"] = "Đổi giá, mức cọc";
+    var c = Model.Contract!;
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hợp đồng</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.ContractId">Phòng @c.Room?.RoomCode</a></li><li class="breadcrumb-item active" aria-current="page">Đổi giá, mức cọc</li></ol>
+<div class="page-head"><div><h1 class="page-title">Đổi giá, mức cọc</h1><p class="page-lead">Dùng khi hai bên thỏa thuận lại trong thời hạn hợp đồng. Lần đổi được lưu vào lịch sử hợp đồng.</p></div></div>
+
+<form asp-action="Terms" method="post" class="form-narrow">
+    <input type="hidden" asp-for="ContractId" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="NewRentPrice" class="form-label"></label>
+            <input asp-for="NewRentPrice" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" />
+            <span asp-validation-for="NewRentPrice" class="text-danger"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="RentEffectiveDate" class="form-label"></label>
+            <input asp-for="RentEffectiveDate" class="form-control" />
+            <span asp-validation-for="RentEffectiveDate" class="text-danger"></span>
+        </div>
+    </div>
+    <p class="form-text mt-0">Hiện là @Money(c.CurrentRentPrice). Giá mới áp dụng từ tháng đầu tiên bắt đầu vào hoặc sau ngày hiệu lực. Hóa đơn đã lập không đổi.</p>
+    <div class="mb-3">
+        <label asp-for="NewDepositAmount" class="form-label"></label>
+        <input asp-for="NewDepositAmount" asp-format="{0:#,0.##}" inputmode="numeric" class="form-control num" aria-describedby="goi-y-coc" />
+        <div class="form-text" id="goi-y-coc">Đang giữ @Money(c.DepositHeld). Nâng mức cọc thì khi khách nộp bù, ghi ở trang hợp đồng.</div>
+        <span asp-validation-for="NewDepositAmount" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Note" class="form-label"></label>
+        <input asp-for="Note" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Note" class="text-danger"></span>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        <a asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-secondary">Quay lại</a>
+    </div>
+</form>

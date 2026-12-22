@@ -1,0 +1,27 @@
+﻿@model OccupantDatesViewModel
+@{
+    var o = Model.Occupant!;
+    ViewData["Title"] = "Ngày ở của " + o.Tenant?.FullName;
+}
+
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Hợp đồng</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@o.ContractId">Phòng @o.Contract?.Room?.RoomCode</a></li><li class="breadcrumb-item active" aria-current="page">Ngày ở</li></ol>
+<div class="page-head"><div><h1 class="page-title">@o.Tenant?.FullName</h1><p class="page-lead">Ở cùng tại phòng @o.Contract?.Room?.RoomCode. Người rời đi vẫn giữ trong lịch sử, chỉ ghi ngày đi.</p></div></div>
+
+<form asp-action="EditOccupant" method="post" class="form-narrow">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="MoveInDate" class="form-label"></label>
+        <input asp-for="MoveInDate" class="form-control" />
+        <span asp-validation-for="MoveInDate" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="MoveOutDate" class="form-label"></label>
+        <input asp-for="MoveOutDate" class="form-control" />
+        <span asp-validation-for="MoveOutDate" class="text-danger"></span>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu</button>
+        <a asp-action="Details" asp-route-id="@o.ContractId" class="btn btn-secondary">Quay lại</a>
+    </div>
+</form>

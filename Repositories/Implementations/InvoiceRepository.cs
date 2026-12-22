@@ -14,16 +14,6 @@ namespace NhaTroManagement.Repositories.Implementations
             _context = context;
         }
 
-        // 🆕 Bỏ qua hóa đơn đã Cancelled khi tìm "hóa đơn gần nhất" —
-        // tránh tính nhầm nợ kỳ trước (BR-07) từ 1 hóa đơn không còn giá trị
-        public async Task<Invoice?> GetLatestByContractIdAsync(int contractId)
-        {
-            return await _context.Invoices
-                .Where(i => i.ContractId == contractId && i.Status != InvoiceStatus.Cancelled)
-                .OrderByDescending(i => i.Period)
-                .FirstOrDefaultAsync();
-        }
-
         // 🆕 Chỉ trả về hóa đơn CHƯA hủy của kỳ đó — nếu kỳ này đã bị hủy,
         // coi như "chưa có hóa đơn", cho phép tạo lại (nhờ filtered unique index ở DbContext)
         public async Task<Invoice?> GetByContractAndPeriodAsync(int contractId, string period)
@@ -60,6 +50,7 @@ namespace NhaTroManagement.Repositories.Implementations
                 .Where(i => i.ContractId == contractId
                             && i.Status != InvoiceStatus.DaThuDu
                             && i.Status != InvoiceStatus.Cancelled)
+                .OrderBy(i => i.Period)
                 .ToListAsync();
         }
 
@@ -71,6 +62,16 @@ namespace NhaTroManagement.Repositories.Implementations
                 .Where(i => i.Status != InvoiceStatus.DaThuDu
                             && i.Status != InvoiceStatus.Cancelled)
                 .OrderBy(i => i.Period)
+                .ToListAsync();
+        }
+
+        public async Task<List<Invoice>> GetByPeriodAsync(string period)
+        {
+            return await _context.Invoices
+                .Include(i => i.Details)
+                .Include(i => i.Contract).ThenInclude(c => c!.Room)
+                .Include(i => i.Contract).ThenInclude(c => c!.Tenant)
+                .Where(i => i.Period == period)
                 .ToListAsync();
         }
 

@@ -1,85 +1,113 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@{
+    // Trang đăng nhập và trang bắt buộc đổi mật khẩu không có menu
+    var showMenu = User.Identity?.IsAuthenticated == true && ViewData["Plain"] is not true;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    // Tên hiển thị và controller. Bốn mục đầu của thanh dưới lấy theo InBottomBar.
+    var menu = new (string Label, string Controller, bool InBottomBar)[]
+    {
+        ("Tổng quan", "Dashboard", true),
+        ("Phòng", "Room", false),
+        ("Khách thuê", "Tenant", false),
+        ("Hợp đồng", "Contract", false),
+        ("Điện nước", "MeterReading", true),
+        ("Hóa đơn", "Invoice", true),
+        ("Công nợ", "Debt", false),
+        ("Dịch vụ", "Service", false),
+        ("Sửa chữa", "Repair", false),
+        ("Cấu hình", "Settings", false),
+        ("Tài khoản", "Account", false)
+    };
+    var isInMoreMenu = menu.Any(m => !m.InBottomBar && m.Controller == currentController);
+}
+<!DOCTYPE html>
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - NhaTroManagement</title>
-    <script type="importmap"></script>
+    <meta name="theme-color" content="#12479b" />
+    <title>@ViewData["Title"] - Quản lý nhà trọ</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/NhaTroManagement.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">NhaTroManagement</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        @* items *@
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Dashboard" asp-action="Index">Trang chủ</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Room" asp-action="Index">Phòng</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Tenant" asp-action="Index">Người thuê</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Contract" asp-action="Index">Hợp đồng</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Settings" asp-action="Index">Cấu hình</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="MeterReading" asp-action="Index">Điện nước</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Invoice" asp-action="Index">Hóa đơn</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Debt" asp-action="Index">Công nợ</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+@if (showMenu)
+{
+    <body>
+        <a class="skip-link" href="#noi-dung">Đến nội dung chính</a>
+        <div class="app">
+            <aside class="sidebar">
+                <a class="brand" asp-controller="Dashboard" asp-action="Index">Quản lý nhà trọ</a>
+                <nav aria-label="Menu chính">
+                    <ul class="nav-list">
+                        @foreach (var item in menu)
+                        {
+                            <li><a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">@item.Label</a></li>
+                        }
                     </ul>
-                    @if (User.Identity != null && User.Identity.IsAuthenticated)
-                    {
-                        <ul class="navbar-nav">
-                            <li class="nav-item">
-                                <span class="nav-link text-dark">Xin chào, @User.Identity.Name</span>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-link nav-link" style="border:none;">Đăng xuất</button>
-                                </form>
-                            </li>
-                        </ul>
-                    }
+                </nav>
+                <form class="logout" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit">Đăng xuất</button>
+                </form>
+            </aside>
+
+            <main class="page" id="noi-dung" tabindex="-1">
+                <div class="page-inner">
+                    @RenderBody()
                 </div>
-            </div>
+            </main>
+        </div>
+
+        <nav class="bottom-nav" aria-label="Menu nhanh">
+            @foreach (var item in menu.Where(m => m.InBottomBar))
+            {
+                <a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">@item.Label</a>
+            }
+            <button type="button" class="@(isInMoreMenu ? "is-current" : null)" data-bs-toggle="offcanvas" data-bs-target="#menu-khac" aria-controls="menu-khac">Mục khác</button>
         </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+        <div class="offcanvas offcanvas-bottom more-menu" id="menu-khac" tabindex="-1" aria-labelledby="menu-khac-ten">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title" id="menu-khac-ten">Mục khác</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+            </div>
+            <div class="offcanvas-body">
+                <ul class="nav-list">
+                    @foreach (var item in menu.Where(m => !m.InBottomBar))
+                    {
+                        <li><a asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == currentController ? "page" : null)">@item.Label</a></li>
+                    }
+                </ul>
+                <form class="logout" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+
+        <dialog class="confirm" id="hoi-lai" aria-labelledby="hoi-lai-ten">
+            <h2 class="section-title" id="hoi-lai-ten"></h2>
+            <p id="hoi-lai-noi-dung"></p>
+            <div class="confirm-actions">
+                <button type="button" class="btn btn-secondary" data-confirm-no>Để sau</button>
+                <button type="button" class="btn btn-danger" data-confirm-yes></button>
+            </div>
+        </dialog>
+
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+}
+else
+{
+    <body>
+        <main class="app-plain">
             @RenderBody()
         </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - NhaTroManagement - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
-</body>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+}
 </html>

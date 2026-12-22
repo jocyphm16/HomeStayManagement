@@ -1,0 +1,28 @@
+﻿@model RepairResultInput
+@{
+    var p = ViewData["Prefix"] as string ?? "Result";
+    string Id(string name) => p + "_" + name;
+    string Name(string name) => p + "." + name;
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label class="form-label" for="@Id("CompletedDate")">Ngày làm xong</label>
+        <input class="form-control" type="date" id="@Id("CompletedDate")" name="@Name("CompletedDate")" value="@Model.CompletedDate?.ToString("yyyy-MM-dd")" max="@today" />
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label class="form-label" for="@Id("ActualCost")">Chi phí thực tế</label>
+        <input class="form-control num" id="@Id("ActualCost")" name="@Name("ActualCost")" inputmode="numeric" value="@Model.ActualCost?.ToString("#,0.##")" placeholder="0 nếu không tốn tiền" />
+    </div>
+</div>
+<fieldset class="mb-3">
+    <legend class="form-label">Ai chịu tiền</legend>
+    <div class="choice">
+        <label class="form-check"><input class="form-check-input" type="radio" name="@Name("Payer")" value="@RepairPayer.ChuTro" checked="@(Model.Payer != RepairPayer.Khach)" /> Chủ trọ</label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="@Name("Payer")" value="@RepairPayer.Khach" checked="@(Model.Payer == RepairPayer.Khach)" /> Khách, cộng vào hóa đơn kế tiếp</label>
+    </div>
+</fieldset>
+<div class="mb-3">
+    <label class="form-label" for="@Id("Result")">Đã làm gì</label>
+    <input class="form-control" id="@Id("Result")" name="@Name("Result")" value="@Model.Result" autocomplete="off" placeholder="Ví dụ: thay bo mạch, bơm ga" />
+</div>

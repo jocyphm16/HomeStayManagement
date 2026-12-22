@@ -6,6 +6,7 @@ namespace NhaTroManagement.Repositories.Interfaces
     {
         Task<List<Tenant>> GetAllAsync();
         Task<Tenant?> GetByIdAsync(int id);
+        Task<Tenant?> GetByIdentityNumberAsync(string number, int? excludeId = null);
         Task AddAsync(Tenant tenant);
         Task UpdateAsync(Tenant tenant);
     }

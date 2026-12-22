@@ -1,93 +1,178 @@
-﻿@model NhaTroManagement.Models.Entities.Invoice
+﻿@model InvoiceDetailsViewModel
 @{
-    ViewData["Title"] = "Chi tiết hóa đơn";
+    var invoice = Model.Invoice;
+    var room = invoice.Contract?.Room?.RoomCode;
+    var tag = InvoiceTag(invoice);
+    ViewData["Title"] = $"Hóa đơn {PeriodName(invoice.Period)}, phòng {room}";
 }
 
-<h3>Hóa đơn <small class="text-muted">#@Model.InvoiceCode</small></h3>
-<p>Phòng @Model.Contract?.Room?.RoomCode — Người thuê: @Model.Contract?.Tenant?.FullName</p>
-
-<table class="table table-bordered" style="max-width: 700px;">
-    <thead>
-        <tr><th>Khoản mục</th><th>Số cũ</th><th>Số mới</th><th>SL/Tiêu thụ</th><th>Đơn giá</th><th>Thành tiền</th></tr>
-    </thead>
-    <tbody>
-        @foreach (var d in Model.Details)
-        {
-            <tr>
-                <td>@d.ItemType</td>
-                <td>@d.OldValue</td>
-                <td>@d.NewValue</td>
-                <td>@d.Quantity</td>
-                <td>@d.UnitPrice.ToString("N0")</td>
-                <td>@d.Amount.ToString("N0")</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<table class="table table-borderless" style="max-width: 400px;">
-    <tr><th>Trừ tạm ứng</th><td>-@Model.AdvanceDeducted.ToString("N0")đ</td></tr>
-    <tr><th>Nợ kỳ trước</th><td>+@Model.PreviousDebtAmount.ToString("N0")đ</td></tr>
-    <tr><th><strong>Tổng phải thu</strong></th><td><strong>@Model.TotalAmount.ToString("N0")đ</strong></td></tr>
-    <tr><th>Đã thu</th><td>@Model.PaidAmount.ToString("N0")đ</td></tr>
-</table>
-
-@{
-    var remaining = Model.TotalAmount - Model.PaidAmount;
-}
-@if (remaining > 0 && Model.Status != NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
-{
-    <div class="text-center my-3">
-        <p class="mb-1"><strong>Quét mã để chuyển khoản</strong></p>
-        <img src="@Url.Action("QrImage", "Invoice", new { id = Model.Id })" style="width:200px;height:200px;" alt="QR chuyển khoản" />
-        <p class="text-muted small mt-2">
-            Đây là QR hỗ trợ điền sẵn thông tin chuyển khoản — hệ thống <strong>KHÔNG tự động xác nhận đã thanh toán</strong>.
-            Vui lòng kiểm tra tài khoản ngân hàng và ghi nhận thanh toán thủ công bên dưới.
-        </p>
+<ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index" asp-route-period="@invoice.Period">Hóa đơn @PeriodName(invoice.Period)</a></li><li class="breadcrumb-item active" aria-current="page">@invoice.InvoiceCode</li></ol>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Hóa đơn @PeriodName(invoice.Period), phòng @room</h1>
+        <p class="page-lead"><a asp-controller="Contract" asp-action="Details" asp-route-id="@invoice.ContractId">@invoice.Contract?.Tenant?.FullName</a>. Hạn trả @invoice.DueDate.ToString("dd/MM/yyyy"). <span class="tag @tag.Class">@tag.Text</span></p>
     </div>
+    <a class="btn btn-secondary" asp-action="ExportPdf" asp-route-id="@invoice.Id">Xuất PDF</a>
+</div>
+
+<partial name="_Alerts" />
+@if (invoice.Status == InvoiceStatus.Cancelled)
+{
+    <div class="alert alert-info">Hóa đơn này đã bị hủy, không thu tiền.</div>
 }
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+<div class="split split-main">
+    <section aria-label="Khoản mục">
+        <table class="table table-stack table-wide">
+            <thead><tr><th scope="col">Khoản mục</th><th scope="col" class="is-money">Số cũ</th><th scope="col" class="is-money">Số mới</th><th scope="col" class="is-money">Cách tính</th><th scope="col" class="is-money">Thành tiền</th></tr></thead>
+            <tbody>
+                @foreach (var d in invoice.Details)
+                {
+                    var metered = d.OldValue.HasValue;
+                    var counted = d.ItemType == InvoiceItemType.Service && d.Quantity != 1;
+                    <tr>
+                        <th scope="row" class="is-lead"><span>@ItemName(d.ItemType)@if (!string.IsNullOrEmpty(d.Note)) {<span class="cell-note d-block">@d.Note</span>}</span></th>
+                        <td class="is-money @(metered ? null : "is-empty")" data-label="Số cũ">@d.OldValue?.ToString("0.##")</td>
+                        <td class="is-money @(metered ? null : "is-empty")" data-label="Số mới">@d.NewValue?.ToString("0.##")</td>
+                        <td class="is-money @(metered || counted ? null : "is-empty")" data-label="Cách tính">@(metered ? $"{d.Quantity:0.##} số × {d.UnitPrice:N0}" : counted ? $"{d.Quantity:0.##} × {d.UnitPrice:N0}" : "")</td>
+                        <td class="is-money" data-label="Thành tiền">@(d.ItemType == InvoiceItemType.Discount ? "-" : "")@d.Amount.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <dl class="facts num">
+            @if (invoice.AdvanceDeducted > 0)
+            {
+                <dt>Trừ tạm ứng</dt><dd>-@Money(invoice.AdvanceDeducted)</dd>
+            }
+            <dt>Tổng hóa đơn</dt><dd>@Money(invoice.TotalAmount)</dd>
+            <dt>Đã thu</dt><dd>@Money(invoice.PaidAmount)</dd>
+            <dt class="is-total">Còn phải thu</dt><dd class="is-total @(Model.Remaining > 0 && Model.CanPay ? "text-danger" : null)">@Money(invoice.Status == InvoiceStatus.Cancelled ? 0 : Model.Remaining)</dd>
+        </dl>
+        @if (Model.OtherUnpaid.Count > 0)
+        {
+            <p class="mt-3 mb-0">Khách còn nợ, chưa gồm ở trên:
+                @foreach (var other in Model.OtherUnpaid)
+                {
+                    <a class="me-2" asp-action="Details" asp-route-id="@other.Id">@PeriodName(other.Period), @Money(other.TotalAmount - other.PaidAmount)</a>
+                }
+            </p>
+        }
+    </section>
 
-@if (Model.Status != NhaTroManagement.Models.Entities.InvoiceStatus.DaThuDu)
-{
-    <h5 class="mt-4">Ghi nhận thanh toán</h5>
-    <form asp-controller="Payment" asp-action="Create" method="post" class="d-flex gap-2" style="max-width: 500px;">
-        <input type="hidden" name="invoiceId" value="@Model.Id" />
-        <input type="number" name="amount" class="form-control" placeholder="Số tiền" step="1" min="1" required />
-        <input type="text" name="note" class="form-control" placeholder="Ghi chú (tùy chọn)" />
-        <button type="submit" class="btn btn-success">Thu tiền</button>
-    </form>
-}
+    <div>
+        @if (Model.CanPay)
+        {
+            <section aria-labelledby="thu-tien">
+                <h2 class="section-title mb-3" id="thu-tien">Thu tiền</h2>
+                <div class="mb-4">
+                    @if (Model.HasBankAccount)
+                    {
+                        <figure class="qr">
+                            <img src="@Url.Action("QrImage", "Invoice", new { id = invoice.Id })" width="200" height="200" alt="Mã QR chuyển khoản @Money(Model.Remaining)" />
+                            <figcaption>
+                                Mã đã điền sẵn @Money(Model.Remaining) và nội dung <span translate="no">@invoice.InvoiceCode</span>. Gửi ảnh này cho khách qua Zalo hoặc tin nhắn.
+                                <a class="btn btn-secondary mt-2" href="@Url.Action("QrImage", "Invoice", new { id = invoice.Id, download = true })" download="QR_@(invoice.InvoiceCode).png">Tải ảnh QR</a>
+                            </figcaption>
+                        </figure>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">Chưa có mã QR vì chưa nhập tài khoản nhận tiền. <a asp-controller="Settings" asp-action="Index">Nhập ở Cấu hình</a></p>
+                    }
+                </div>
+                <form asp-controller="Payment" asp-action="Create" method="post" class="form-narrow" id="thu-tien-form">
+                    <input type="hidden" name="InvoiceId" value="@invoice.Id" />
+                    <fieldset class="mb-3">
+                        <legend class="form-label">Khách trả bằng</legend>
+                        <div class="choice">
+                            <label class="form-check"><input class="form-check-input" type="radio" name="Method" value="@PaymentMethod.TienMat" checked /> Tiền mặt</label>
+                            <label class="form-check"><input class="form-check-input" type="radio" name="Method" value="@PaymentMethod.ChuyenKhoan" /> Chuyển khoản</label>
+                        </div>
+                    </fieldset>
+                    <div class="mb-3" data-transfer-only>
+                        <label class="form-label" for="TransactionCode">Mã giao dịch ngân hàng</label>
+                        <input type="text" id="TransactionCode" name="TransactionCode" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="goi-y-ma" />
+                        <div class="form-text" id="goi-y-ma">Mở ứng dụng ngân hàng, thấy tiền đã về rồi mới chép mã giao dịch vào đây. Phần mềm không tự biết khách đã chuyển. Mỗi mã chỉ ghi được một lần.</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="Amount">Số tiền nhận</label>
+                            <input type="text" id="Amount" name="Amount" class="form-control num" inputmode="numeric" value="@Model.Remaining.ToString("#,0.##")" required />
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="Date">Ngày nhận</label>
+                            <input type="date" id="Date" name="Date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="Note">Ghi chú</label>
+                        <input type="text" id="Note" name="Note" class="form-control" autocomplete="off" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ghi nhận đã thu</button>
+                </form>
+            </section>
+        }
 
-<a asp-action="ExportPdf" asp-route-id="@Model.Id" class="btn btn-outline-primary mb-3">📄 Xuất PDF</a>
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+        <section class="@(Model.CanPay ? "section" : null)" aria-labelledby="da-thu">
+            <h2 class="section-title mb-2" id="da-thu">Các lần thu</h2>
+            @if (Model.Payments.Count == 0)
+            {
+                <p class="text-muted mb-0">Chưa thu lần nào.</p>
+            }
+            else
+            {
+                <table class="table table-stack">
+                    <thead><tr><th scope="col">Ngày</th><th scope="col">Hình thức</th><th scope="col" class="is-money">Số tiền</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var payment in Model.Payments)
+                        {
+                            var cancelled = payment.CancelledAt != null;
+                            <tr class="@(cancelled ? "is-cancelled" : null)">
+                                <th scope="row" class="is-lead"><span>@payment.PaymentDate.ToString("dd/MM/yyyy HH:mm")</span></th>
+                                <td data-label="Hình thức"><span>@MethodName(payment.Method)@if (payment.TransactionCode != null) {<text>, mã </text><span translate="no">@payment.TransactionCode</span>}@if (!string.IsNullOrEmpty(payment.Note)) {<span class="cell-note d-block">@payment.Note</span>}@if (cancelled) {<span class="cell-note d-block">Đã hủy: @payment.CancelReason</span>}</span></td>
+                                <td class="is-money" data-label="Số tiền">@payment.Amount.ToString("N0")</td>
+                                <td class="@(cancelled || invoice.Status == InvoiceStatus.Cancelled ? "is-empty" : "is-action")">
+                                    @if (!cancelled && invoice.Status != InvoiceStatus.Cancelled)
+                                    {
+                                        <details class="disclosure">
+                                            <summary>Hủy</summary>
+                                            <form asp-controller="Payment" asp-action="Cancel" asp-route-id="@payment.Id" method="post">
+                                                <label class="visually-hidden" for="ly-do-@payment.Id">Lý do hủy</label>
+                                                <input class="form-control" id="ly-do-@payment.Id" name="reason" placeholder="Lý do, ví dụ ghi nhầm phòng" required />
+                                                <button type="submit" class="btn btn-outline-danger">Hủy khoản thu</button>
+                                            </form>
+                                        </details>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
 
-@if (Model.Status == NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
-{
-    <div class="alert alert-secondary"><strong>Hóa đơn này đã bị hủy.</strong></div>
+        @if (Model.CanCancel)
+        {
+            <form asp-action="Cancel" asp-route-id="@invoice.Id" method="post" class="section"
+                  data-confirm="Hủy hóa đơn @PeriodName(invoice.Period) của @room?" data-confirm-text="Dùng khi lập nhầm. Sau khi hủy, bạn có thể lập lại hóa đơn cho tháng này." data-confirm-button="Hủy hóa đơn">
+                <button type="submit" class="btn btn-outline-danger">Hủy hóa đơn</button>
+            </form>
+        }
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('thu-tien-form');
+            if (!form) return;
+            const code = form.querySelector('[data-transfer-only]');
+            function toggle() { code.hidden = form.querySelector('[name="Method"]:checked').value !== 'ChuyenKhoan'; }
+            form.querySelectorAll('[name="Method"]').forEach(function (r) { r.addEventListener('change', toggle); });
+            toggle();
+        })();
+    </script>
 }
-
-@* 🆕 Nút hủy — chỉ hiện khi chưa thu tiền và chưa bị hủy *@
-@if (Model.PaidAmount == 0 && Model.Status != NhaTroManagement.Models.Entities.InvoiceStatus.Cancelled)
-{
-    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mt-2"
-          onsubmit="return confirm('Xác nhận HỦY hóa đơn này? Hành động này dùng khi tạo nhầm hóa đơn.');">
-        <button type="submit" class="btn btn-outline-danger btn-sm">Hủy hóa đơn (tạo nhầm)</button>
-    </form>
+@section Styles {
+    <link rel="stylesheet" href="~/css/billing.css" asp-append-version="true" />
 }
-<a asp-action="Index" class="btn btn-secondary">Quay lại</a>

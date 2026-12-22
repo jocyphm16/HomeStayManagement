@@ -8,6 +8,7 @@ namespace NhaTroManagement.Models.ViewModels
         public int Id { get; set; }
 
         [Required(ErrorMessage = "Vui lòng nhập mã phòng")]
+        [StringLength(20, ErrorMessage = "Mã phòng dài quá 20 ký tự")]
         [Display(Name = "Mã phòng")]
         public string RoomCode { get; set; } = string.Empty;
 
@@ -21,7 +22,9 @@ namespace NhaTroManagement.Models.ViewModels
         [Display(Name = "Giá thuê niêm yết")]
         public decimal BaseRent { get; set; }
 
+        // Bỏ trống khi phòng đang có khách hoặc đã ngừng sử dụng
         [Display(Name = "Trạng thái")]
-        public RoomStatus Status { get; set; }
+        public RoomStatus? Status { get; set; }
+        public bool CanChangeStatus { get; set; }
     }
 }

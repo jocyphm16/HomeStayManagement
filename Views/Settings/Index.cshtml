@@ -1,75 +1,64 @@
-﻿@model NhaTroManagement.Models.ViewModels.SystemSettingsViewModel
+﻿@model PropertyViewModel
 @{
-    ViewData["Title"] = "Cấu hình hệ thống";
+    ViewData["Title"] = "Cấu hình";
     var banks = (Dictionary<string, string>)ViewBag.Banks;
 }
 
-<h3>Cấu hình đơn giá</h3>
+<div class="page-head"><div><h1 class="page-title">Cấu hình</h1><p class="page-lead">Đơn giá điện, nước và các dịch vụ nằm ở trang <a asp-controller="Service" asp-action="Index">Dịch vụ</a>.</p></div></div>
+<partial name="_Alerts" />
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-
-<form asp-action="Index" method="post" style="max-width: 500px;">
+<form asp-action="Index" method="post">
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-    <div class="mb-3">
-        <label asp-for="ElectricityUnitPrice" class="form-label"></label>
-        <input asp-for="ElectricityUnitPrice" class="form-control" />
-        <span asp-validation-for="ElectricityUnitPrice" class="text-danger"></span>
+    <div class="split">
+        <section aria-labelledby="nhan-tien">
+            <h2 class="section-title mb-3" id="nhan-tien">Tài khoản nhận tiền</h2>
+            <div class="mb-3">
+                <label asp-for="BankBin" class="form-label"></label>
+                <select asp-for="BankBin" class="form-select">
+                    <option value="">Chọn ngân hàng</option>
+                    @foreach (var bank in banks)
+                    {
+                        <option value="@bank.Key">@bank.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="BankAccountNumber" class="form-label"></label>
+                <input asp-for="BankAccountNumber" inputmode="numeric" autocomplete="off" class="form-control" />
+                <span asp-validation-for="BankAccountNumber" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="BankAccountHolder" class="form-label"></label>
+                <input asp-for="BankAccountHolder" autocomplete="off" class="form-control" />
+                <span asp-validation-for="BankAccountHolder" class="text-danger"></span>
+            </div>
+            <p class="text-muted">Dùng để tạo mã QR trên hóa đơn. Kiểm tra kỹ số tài khoản, sai số là khách chuyển nhầm người.</p>
+        </section>
+        <section aria-labelledby="chu-tro">
+            <h2 class="section-title mb-3" id="chu-tro">Cơ sở và chủ nhà trọ</h2>
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label"></label>
+                <input asp-for="Address" class="form-control" />
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="OwnerName" class="form-label"></label>
+                <input asp-for="OwnerName" class="form-control" />
+                <span asp-validation-for="OwnerName" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="OwnerPhone" class="form-label"></label>
+                <input asp-for="OwnerPhone" type="tel" class="form-control" />
+                <span asp-validation-for="OwnerPhone" class="text-danger"></span>
+            </div>
+            <p class="text-muted">In trên hóa đơn và hợp đồng.</p>
+        </section>
     </div>
-
-    <div class="mb-3">
-        <label asp-for="WaterUnitPrice" class="form-label"></label>
-        <input asp-for="WaterUnitPrice" class="form-control" />
-        <span asp-validation-for="WaterUnitPrice" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="FixedServiceFee" class="form-label"></label>
-        <input asp-for="FixedServiceFee" class="form-control" />
-        <span asp-validation-for="FixedServiceFee" class="text-danger"></span>
-    </div>
-
-    <hr />
-    <h5>Thông tin chủ trọ (in trên hóa đơn)</h5>
-
-    <div class="mb-3">
-        <label asp-for="OwnerName" class="form-label"></label>
-        <input asp-for="OwnerName" class="form-control" />
-    </div>
-    <div class="mb-3">
-        <label asp-for="OwnerPhone" class="form-label"></label>
-        <input asp-for="OwnerPhone" class="form-control" />
-    </div>
-    <div class="mb-3">
-        <label asp-for="OwnerAddress" class="form-label"></label>
-        <input asp-for="OwnerAddress" class="form-control" />
-    </div>
-
-    <hr />
-    <h5>Thông tin nhận chuyển khoản (dùng để tạo QR)</h5>
-
-    <div class="mb-3">
-        <label asp-for="BankBin" class="form-label"></label>
-        <select asp-for="BankBin" class="form-select">
-            <option value="">-- Chọn ngân hàng --</option>
-            @foreach (var bank in banks)
-            {
-                <option value="@bank.Key">@bank.Value</option>
-            }
-        </select>
-    </div>
-    <div class="mb-3">
-        <label asp-for="BankAccountNumber" class="form-label"></label>
-        <input asp-for="BankAccountNumber" class="form-control" />
-    </div>
-    <div class="mb-3">
-        <label asp-for="BankAccountHolder" class="form-label"></label>
-        <input asp-for="BankAccountHolder" class="form-control" />
-    </div>
-
-    <button type="submit" class="btn btn-primary">Lưu</button>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Lưu cấu hình</button></div>
 </form>

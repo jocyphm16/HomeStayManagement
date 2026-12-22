@@ -4,12 +4,12 @@ namespace NhaTroManagement.Repositories.Interfaces
 {
     public interface IInvoiceRepository
     {
-        Task<Invoice?> GetLatestByContractIdAsync(int contractId);
         Task<Invoice?> GetByContractAndPeriodAsync(int contractId, string period);
         Task<Invoice?> GetByIdAsync(int id);
         Task<List<Invoice>> GetAllAsync();
         Task<List<Invoice>> GetUnpaidByContractIdAsync(int contractId);
         Task<List<Invoice>> GetAllUnpaidAsync();
+        Task<List<Invoice>> GetByPeriodAsync(string period);
         Task AddAsync(Invoice invoice);
         Task UpdateAsync(Invoice invoice);
     }

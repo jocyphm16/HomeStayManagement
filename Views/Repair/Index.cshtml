@@ -1,0 +1,55 @@
+﻿@model List<Repair>
+@{
+    ViewData["Title"] = "Sửa chữa";
+    var filter = Context.Request.Query["loc"].ToString();
+    var room = Context.Request.Query["phong"].ToString();
+    var all = string.IsNullOrEmpty(room) ? Model : Model.Where(r => r.Room?.RoomCode == room).ToList();
+    var open = all.Where(r => r.IsOpen).OrderBy(r => r.ScheduledDate ?? DateTime.MaxValue).ThenBy(r => r.ReportedDate).ToList();
+    var done = all.Where(r => r.Status == RepairStatus.HoanThanh).OrderByDescending(r => r.CompletedDate).ToList();
+    var cancelled = all.Where(r => r.Status == RepairStatus.DaHuy).ToList();
+    var shown = filter == "da-xong" ? done : filter == "da-huy" ? cancelled : open;
+    var rooms = Model.Select(r => r.Room?.RoomCode).Where(c => c != null).Distinct().Order().ToList();
+    var costYear = done.Where(r => r.CompletedDate?.Year == DateTime.Today.Year && r.Payer == RepairPayer.ChuTro).Sum(r => r.ActualCost ?? 0);
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Sửa chữa@(string.IsNullOrEmpty(room) ? "" : ", phòng " + room)</h1>
+        <p class="page-lead">@(open.Count == 0 ? "Không có việc nào đang chờ." : $"{open.Count} việc đang chờ.") Chủ trọ đã chi @Money(costYear) cho sửa chữa trong năm @DateTime.Today.Year.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create" asp-route-roomId="@(all.FirstOrDefault(r => r.Room?.RoomCode == room)?.RoomId)">Ghi sửa chữa</a>
+</div>
+<partial name="_Alerts" />
+
+<nav class="tabs" aria-label="Lọc theo tình trạng">
+    <a asp-action="Index" asp-route-phong="@(string.IsNullOrEmpty(room) ? null : room)" aria-current="@(filter is "da-xong" or "da-huy" ? null : "true")">Đang chờ (@open.Count)</a>
+    <a asp-action="Index" asp-route-loc="da-xong" asp-route-phong="@(string.IsNullOrEmpty(room) ? null : room)" aria-current="@(filter == "da-xong" ? "true" : null)">Đã xong (@done.Count)</a>
+    @if (cancelled.Count > 0)
+    {
+        <a asp-action="Index" asp-route-loc="da-huy" asp-route-phong="@(string.IsNullOrEmpty(room) ? null : room)" aria-current="@(filter == "da-huy" ? "true" : null)">Đã hủy (@cancelled.Count)</a>
+    }
+</nav>
+<div class="toolbar sheet py-3 px-3">
+    <form method="get" class="toolbar">
+        <input type="hidden" name="loc" value="@filter" />
+        <label class="visually-hidden" for="phong">Phòng</label>
+        <select class="form-select" id="phong" name="phong" onchange="this.form.submit()">
+            <option value="">Mọi phòng</option>
+            @foreach (var code in rooms)
+            {
+                <option value="@code" selected="@(code == room)">@code</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn-secondary">Lọc</button></noscript>
+    </form>
+    <input type="search" class="form-control" placeholder="Tìm việc, món đồ, thợ" aria-label="Tìm trong sửa chữa" data-filter="#bang-sua-chua" />
+</div>
+@if (shown.Count == 0)
+{
+    <div class="sheet empty"><p>@(filter == "da-xong" ? "Chưa có lần sửa nào xong." : filter == "da-huy" ? "Không có việc nào đã hủy." : "Không có việc nào đang chờ. Khi khách báo hỏng, bấm Ghi sửa chữa.")</p></div>
+}
+else
+{
+    <partial name="_Table" model="shown" />
+    <p id="bang-sua-chua-trong" hidden>Không tìm thấy việc nào khớp.</p>
+}

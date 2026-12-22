@@ -1,0 +1,13 @@
+﻿@model string
+@{
+    ViewData["Title"] = "Mã khôi phục";
+    ViewData["Plain"] = true;
+}
+
+<div class="login">
+    <partial name="_Alerts" />
+    <h1 class="page-title">Ghi lại mã khôi phục</h1>
+    <p>Khi quên mật khẩu, dùng mã này để vào lại. Mã chỉ hiện một lần, hãy ghi ra giấy và cất cùng sổ hợp đồng.</p>
+    <p class="recovery-code num" translate="no">@Model</p>
+    <a class="btn btn-primary w-100" asp-controller="Dashboard" asp-action="Index">Tôi đã ghi lại mã</a>
+</div>

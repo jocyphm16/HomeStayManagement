@@ -1,0 +1,17 @@
+﻿@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+@if (TempData["Errors"] is IEnumerable<string> errors && errors.Any())
+{
+    <div class="alert alert-danger" role="alert">
+        @foreach (var item in errors)
+        {
+            <div>@item</div>
+        }
+    </div>
+}

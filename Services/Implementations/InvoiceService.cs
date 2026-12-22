@@ -107,8 +107,12 @@ namespace NhaTroManagement.Services.Implementations
             row.ElectricityQuantity = meterReading.ElectricityNew - meterReading.ElectricityOld;
             row.ElectricityAmount = row.ElectricityQuantity * row.ElectricityUnitPrice;
 
+            // Nước theo đồng hồ, hoặc theo số người ở vào ngày chốt, gồm người đứng tên (CR-09, BR14)
             row.WaterUnitPrice = water?.PriceOn(date) ?? 0;
-            row.WaterQuantity = meterReading.WaterNew - meterReading.WaterOld;
+            row.WaterByPerson = water != null && !water.IsMeteredOn(date);
+            row.WaterQuantity = row.WaterByPerson
+                ? contract.OccupantCountOn(date)
+                : meterReading.WaterNew - meterReading.WaterOld;
             row.WaterAmount = row.WaterQuantity * row.WaterUnitPrice;
 
             // Dịch vụ hợp đồng đang dùng vào ngày chốt (5.1.3), tính theo phòng, theo người hoặc theo số lượng (BR30)
@@ -206,8 +210,9 @@ namespace NhaTroManagement.Services.Implementations
                 invoice.Details.Add(new InvoiceDetail
                 {
                     ItemType = InvoiceItemType.Water,
-                    OldValue = meterReading?.WaterOld,
-                    NewValue = meterReading?.WaterNew,
+                    // Tính theo người thì không có số cũ, số mới; số lượng là số người (CR-09)
+                    OldValue = row.WaterByPerson ? null : meterReading?.WaterOld,
+                    NewValue = row.WaterByPerson ? null : meterReading?.WaterNew,
                     Quantity = row.WaterQuantity,
                     UnitPrice = row.WaterUnitPrice,
                     Amount = row.WaterAmount

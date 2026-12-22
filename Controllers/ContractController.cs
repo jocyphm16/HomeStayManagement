@@ -171,7 +171,9 @@ namespace NhaTroManagement.Controllers
             var handover = contract?.Handovers.FirstOrDefault(h => h.Type == type);
             if (handover == null) return NotFound();
 
-            var pdf = HandoverPdfGenerator.Generate(contract!, handover, await _propertyService.GetCurrentAsync());
+            // Nước tính theo người thì biên bản không in dòng chỉ số nước (CR-09)
+            var showWater = handover.WaterIndex.HasValue || await _handoverService.IsWaterMeteredOnAsync(handover.Date);
+            var pdf = HandoverPdfGenerator.Generate(contract!, handover, await _propertyService.GetCurrentAsync(), showWater);
             var name = type == HandoverType.NhanPhong ? "NhanPhong" : "TraPhong";
             return File(pdf, "application/pdf", $"BienBan{name}_{contract!.Room?.RoomCode}_{handover.Date:yyyyMMdd}.pdf");
         }

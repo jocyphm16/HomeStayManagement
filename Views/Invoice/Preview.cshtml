@@ -68,7 +68,7 @@ else
                         </th>
                         <td class="is-money" data-label="Tiền phòng"><span>@row.RentAmount.ToString("N0")@if (row.AdvanceDeducted > 0) {<span class="cell-note d-block">trừ tạm ứng @row.AdvanceDeducted.ToString("N0")</span>}</span></td>
                         <td class="is-money" data-label="Điện"><span>@row.ElectricityAmount.ToString("N0")<span class="cell-note d-block">@row.ElectricityQuantity.ToString("0.##") số</span></span></td>
-                        <td class="is-money" data-label="Nước"><span>@row.WaterAmount.ToString("N0")<span class="cell-note d-block">@row.WaterQuantity.ToString("0.##") số</span></span></td>
+                        <td class="is-money" data-label="Nước"><span>@row.WaterAmount.ToString("N0")<span class="cell-note d-block">@row.WaterBasis</span></span></td>
                         <td class="is-money @(row.ServiceLines.Count == 0 ? "is-empty" : null)" data-label="Dịch vụ"><span>@row.ServiceAmount.ToString("N0")@foreach (var line in row.ServiceLines) {<span class="cell-note d-block">@line.Name@(line.Basis == "" ? "" : ", " + line.Basis)</span>}</span></td>
                         <td data-label="Phí khác">
                             <div class="adjust">

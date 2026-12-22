@@ -61,22 +61,23 @@ namespace NhaTroManagement.Data
             db.SaveChanges();
         }
 
-        // Điện, nước theo đồng hồ và phí dịch vụ chung, giá khởi tạo theo BR29; chủ nhà trọ sửa ở trang Dịch vụ
+        // Điện theo đồng hồ, nước theo người (CR-09) và phí dịch vụ chung, giá khởi tạo theo BR29; chủ nhà trọ sửa ở trang Dịch vụ
         private static void SeedServices(ApplicationDbContext db)
         {
             var property = db.Properties.OrderBy(p => p.Id).First();
             if (db.ServiceTypes.Any(s => s.PropertyId == property.Id)) return;
 
             var start = new DateTime(2000, 1, 1);
-            ServiceType Make(string name, ServiceChargeType type, MeterKind? meter, string unit, bool auto, int order, decimal price) => new()
+            ServiceType Make(string name, ServiceChargeType type, MeterKind? meter, string unit, bool auto, int order, decimal price,
+                ServiceChargeType? priceType = null) => new()
             {
                 PropertyId = property.Id, Name = name, ChargeType = type, Meter = meter, Unit = unit,
                 AutoAddToNewContracts = auto, SortOrder = order,
-                Prices = { new ServicePrice { Price = price, EffectiveDate = start, Note = "Giá khởi tạo" } }
+                Prices = { new ServicePrice { Price = price, EffectiveDate = start, ChargeType = priceType, Note = "Giá khởi tạo" } }
             };
             db.ServiceTypes.AddRange(
                 Make("Điện", ServiceChargeType.TheoDongHo, MeterKind.Dien, "số", false, 1, 3800),
-                Make("Nước", ServiceChargeType.TheoDongHo, MeterKind.Nuoc, "số", false, 2, 15000),
+                Make("Nước", ServiceChargeType.TheoDongHo, MeterKind.Nuoc, "số", false, 2, 100000, ServiceChargeType.TheoNguoi),
                 Make("Dịch vụ chung", ServiceChargeType.TheoPhong, null, "phòng", true, 3, 150000));
             db.SaveChanges();
         }

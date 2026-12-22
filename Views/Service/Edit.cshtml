@@ -16,6 +16,7 @@
 <form asp-action="Save" method="post" class="form-narrow">
     <input type="hidden" asp-for="Id" />
     <input type="hidden" asp-for="IsMetered" />
+    <input type="hidden" asp-for="Meter" />
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="mb-3">
         <label asp-for="Name" class="form-label"></label>
@@ -25,7 +26,10 @@
     @if (Model.IsMetered)
     {
         <input type="hidden" asp-for="ChargeType" />
-        <p>Cách tính: theo số trên đồng hồ của phòng.</p>
+        <input type="hidden" asp-for="Unit" />
+        <p>@(Model.Meter == MeterKind.Nuoc
+            ? "Nước tính theo số trên đồng hồ của phòng, hoặc theo số người ở. Đổi cách tính ở mục Đổi giá của trang Nước, kèm ngày áp dụng."
+            : "Cách tính: theo số trên đồng hồ của phòng.")</p>
     }
     else
     {
@@ -39,13 +43,16 @@
             </div>
         </fieldset>
     }
-    <div class="row">
-        <div class="col-sm-6 mb-3">
-            <label asp-for="Unit" class="form-label"></label>
-            <input asp-for="Unit" class="form-control" autocomplete="off" placeholder="@(Model.IsMetered ? "số" : "phòng, người, xe")" />
-            <span asp-validation-for="Unit" class="text-danger"></span>
+    @if (!Model.IsMetered)
+    {
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Unit" class="form-label"></label>
+                <input asp-for="Unit" class="form-control" autocomplete="off" placeholder="phòng, người, xe" />
+                <span asp-validation-for="Unit" class="text-danger"></span>
+            </div>
         </div>
-    </div>
+    }
     @if (isNew)
     {
         <div class="row">

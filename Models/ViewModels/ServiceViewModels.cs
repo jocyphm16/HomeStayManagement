@@ -32,10 +32,15 @@ namespace NhaTroManagement.Models.ViewModels
         public DateTime EffectiveDate { get; set; } = DateTime.Today;
 
         public bool IsMetered { get; set; }
+        public MeterKind? Meter { get; set; }
     }
 
     public class ServicePriceInput
     {
+        // Chỉ dùng cho nước: theo đồng hồ hoặc theo người (CR-09)
+        [Display(Name = "Cách tính")]
+        public ServiceChargeType? ChargeType { get; set; }
+
         [Required(ErrorMessage = "Vui lòng nhập đơn giá")]
         [Range(0, double.MaxValue, ErrorMessage = "Đơn giá không hợp lệ")]
         [Display(Name = "Đơn giá mới")]
@@ -94,6 +99,7 @@ namespace NhaTroManagement.Models.ViewModels
 
         public MeterReading? Reading { get; set; }
         public bool CanEditOld { get; set; }       // Lần ghi đầu tiên của phòng
+        public bool WaterMetered { get; set; } = true;   // Nước tính theo người thì không sửa số nước (CR-09)
         public string? Blocker { get; set; }        // Lý do không sửa được
     }
 

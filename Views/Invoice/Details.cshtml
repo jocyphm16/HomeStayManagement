@@ -30,11 +30,12 @@
                 {
                     var metered = d.OldValue.HasValue;
                     var counted = d.ItemType == InvoiceItemType.Service && d.Quantity != 1;
+                    var byPerson = d.ItemType == InvoiceItemType.Water && !metered;
                     <tr>
                         <th scope="row" class="is-lead"><span>@ItemName(d.ItemType)@if (!string.IsNullOrEmpty(d.Note)) {<span class="cell-note d-block">@d.Note</span>}</span></th>
                         <td class="is-money @(metered ? null : "is-empty")" data-label="Số cũ">@d.OldValue?.ToString("0.##")</td>
                         <td class="is-money @(metered ? null : "is-empty")" data-label="Số mới">@d.NewValue?.ToString("0.##")</td>
-                        <td class="is-money @(metered || counted ? null : "is-empty")" data-label="Cách tính">@(metered ? $"{d.Quantity:0.##} số × {d.UnitPrice:N0}" : counted ? $"{d.Quantity:0.##} × {d.UnitPrice:N0}" : "")</td>
+                        <td class="is-money @(metered || counted || byPerson ? null : "is-empty")" data-label="Cách tính">@(metered ? $"{d.Quantity:0.##} số × {d.UnitPrice:N0}" : byPerson ? $"{d.Quantity:0.##} người × {d.UnitPrice:N0}" : counted ? $"{d.Quantity:0.##} × {d.UnitPrice:N0}" : "")</td>
                         <td class="is-money" data-label="Thành tiền">@(d.ItemType == InvoiceItemType.Discount ? "-" : "")@d.Amount.ToString("N0")</td>
                     </tr>
                 }

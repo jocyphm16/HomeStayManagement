@@ -37,11 +37,14 @@
             <input asp-for="ElectricityIndex" type="number" step="any" min="0" class="form-control num" value="@Model.ElectricityIndex?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" />
             <span asp-validation-for="ElectricityIndex" class="text-danger"></span>
         </div>
-        <div class="col-6 col-sm-4 mb-3">
-            <label asp-for="WaterIndex" class="form-label"></label>
-            <input asp-for="WaterIndex" type="number" step="any" min="0" class="form-control num" value="@Model.WaterIndex?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" />
-            <span asp-validation-for="WaterIndex" class="text-danger"></span>
-        </div>
+        @if (Model.WaterMetered)
+        {
+            <div class="col-6 col-sm-4 mb-3">
+                <label asp-for="WaterIndex" class="form-label"></label>
+                <input asp-for="WaterIndex" type="number" step="any" min="0" class="form-control num" value="@Model.WaterIndex?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" />
+                <span asp-validation-for="WaterIndex" class="text-danger"></span>
+            </div>
+        }
     </div>
 
     <section class="section" aria-labelledby="kiem-do">

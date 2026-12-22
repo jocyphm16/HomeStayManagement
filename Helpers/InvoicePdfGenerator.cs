@@ -72,7 +72,7 @@ namespace NhaTroManagement.Helpers
                                 {
                                     InvoiceItemType.Rent => "Tiền phòng",
                                     InvoiceItemType.Electricity => "Tiền điện",
-                                    InvoiceItemType.Water => "Tiền nước",
+                                    InvoiceItemType.Water => d.OldValue.HasValue ? "Tiền nước" : "Tiền nước (theo người)",
                                     InvoiceItemType.Service => string.IsNullOrEmpty(d.Note) ? "Dịch vụ" : d.Note,
                                     InvoiceItemType.Other => $"Phí khác{(string.IsNullOrEmpty(d.Note) ? "" : $" ({d.Note})")}",
                                     InvoiceItemType.Repair => $"Sửa chữa{(string.IsNullOrEmpty(d.Note) ? "" : $" ({d.Note})")}",
@@ -87,7 +87,8 @@ namespace NhaTroManagement.Helpers
 
                                 table.Cell().Text(itemName);
                                 table.Cell().Text(oldNew);
-                                table.Cell().Text(d.Quantity.ToString("N1"));
+                                table.Cell().Text(d.ItemType == InvoiceItemType.Water && !d.OldValue.HasValue
+                                    ? $"{d.Quantity:0} người" : d.Quantity.ToString("N1"));
                                 table.Cell().Text($"{sign}{d.Amount:N0}đ");
                             }
                         });

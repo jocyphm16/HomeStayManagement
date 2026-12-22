@@ -9,7 +9,7 @@ namespace NhaTroManagement.Helpers
     // Biên bản nhận phòng, trả phòng để hai bên ký (4.4.1)
     public static class HandoverPdfGenerator
     {
-        public static byte[] Generate(Contract contract, Handover handover, Property property)
+        public static byte[] Generate(Contract contract, Handover handover, Property property, bool showWater = true)
         {
             var isMoveOut = handover.Type == HandoverType.TraPhong;
             var moveIn = contract.Handovers.FirstOrDefault(h => h.Type == HandoverType.NhanPhong);
@@ -33,7 +33,9 @@ namespace NhaTroManagement.Helpers
                         col.Item().Text($"Ngày lập: {handover.Date:dd/MM/yyyy}");
                         col.Item().Text($"Bên cho thuê: {property.OwnerName}");
                         col.Item().Text($"Bên thuê: {contract.Tenant?.FullName}{(string.IsNullOrEmpty(contract.Tenant?.IdentityCardNumber) ? "" : $", CCCD {contract.Tenant.IdentityCardNumber}")}");
-                        col.Item().Text($"Chỉ số điện: {Index(handover.ElectricityIndex)}    Chỉ số nước: {Index(handover.WaterIndex)}");
+                        col.Item().Text(showWater
+                            ? $"Chỉ số điện: {Index(handover.ElectricityIndex)}    Chỉ số nước: {Index(handover.WaterIndex)}"
+                            : $"Chỉ số điện: {Index(handover.ElectricityIndex)}    Nước: tính theo số người ở");
 
                         col.Item().PaddingTop(8).Table(table =>
                         {

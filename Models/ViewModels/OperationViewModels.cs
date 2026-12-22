@@ -54,6 +54,9 @@ namespace NhaTroManagement.Models.ViewModels
         [Display(Name = "Chỉ số nước")]
         public decimal? WaterIndex { get; set; }
 
+        // Nước tính theo người thì không hỏi chỉ số nước (CR-09)
+        public bool WaterMetered { get; set; } = true;
+
         [StringLength(300, ErrorMessage = "Ghi chú dài quá 300 ký tự")]
         [Display(Name = "Ghi chú chung")]
         public string? Note { get; set; }

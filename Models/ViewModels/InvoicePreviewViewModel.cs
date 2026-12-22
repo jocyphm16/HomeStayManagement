@@ -19,6 +19,8 @@ namespace NhaTroManagement.Models.ViewModels
         public decimal ElectricityAmount { get; set; }
         public decimal WaterQuantity { get; set; }
         public decimal WaterAmount { get; set; }
+        public bool WaterByPerson { get; set; }      // Nước tính theo người (CR-09)
+        public string WaterBasis => WaterByPerson ? $"{WaterQuantity:0} người" : $"{WaterQuantity:0.##} số";
         public decimal ServiceAmount { get; set; }
         public List<ServiceLine> ServiceLines { get; set; } = new();
         public decimal ElectricityUnitPrice { get; set; }

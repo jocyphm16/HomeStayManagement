@@ -70,7 +70,7 @@ else
                         var tag = InvoiceTag(invoice);
                         <td class="is-money is-detail" data-label="Tiền phòng">@((row.Item(InvoiceItemType.Rent)?.Amount ?? 0).ToString("N0"))</td>
                         <td class="is-money is-detail" data-label="Điện"><span>@((electricity?.Amount ?? 0).ToString("N0"))<span class="cell-note d-block">@((electricity?.Quantity ?? 0).ToString("0.##")) số</span></span></td>
-                        <td class="is-money is-detail" data-label="Nước"><span>@((water?.Amount ?? 0).ToString("N0"))<span class="cell-note d-block">@((water?.Quantity ?? 0).ToString("0.##")) số</span></span></td>
+                        <td class="is-money is-detail" data-label="Nước"><span>@((water?.Amount ?? 0).ToString("N0"))<span class="cell-note d-block">@((water?.Quantity ?? 0).ToString("0.##")) @(water != null && water.OldValue == null ? "người" : "số")</span></span></td>
                         <td class="is-money is-detail" data-label="Dịch vụ">@row.Sum(InvoiceItemType.Service).ToString("N0")</td>
                         <td class="is-money is-detail" data-label="Khác">@(row.Adjustment == 0 ? "" : row.Adjustment.ToString("N0"))</td>
                         <td class="is-money" data-label="Cộng"><strong>@invoice.TotalAmount.ToString("N0")</strong></td>

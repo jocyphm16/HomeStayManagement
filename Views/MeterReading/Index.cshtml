@@ -2,12 +2,14 @@
 @{
     ViewData["Title"] = "Điện nước " + PeriodName(Model.Period);
     var waiting = Model.Rows.Count(r => !r.AlreadyRecorded);
+    var w = Model.WaterMetered;
+    var historyWater = Model.History.Any(h => h.WaterMetered);
 }
 
 <div class="page-head">
     <div>
         <h1 class="page-title">Điện nước @PeriodName(Model.Period)</h1>
-        <p class="page-lead">@(Model.Rows.Count == 0 ? "" : waiting == 0 ? "Đã ghi đủ các phòng." : $"Còn {waiting} phòng chưa ghi.") Giá điện @Money(Model.ElectricityUnitPrice), nước @Money(Model.WaterUnitPrice) mỗi số.</p>
+        <p class="page-lead">@(Model.Rows.Count == 0 ? "" : waiting == 0 ? "Đã ghi đủ các phòng." : $"Còn {waiting} phòng chưa ghi.") @(w ? $"Giá điện {Money(Model.ElectricityUnitPrice)}, nước {Money(Model.WaterUnitPrice)} mỗi số." : $"Giá điện {Money(Model.ElectricityUnitPrice)} mỗi số. Nước tính theo người, {Money(Model.WaterUnitPrice)} mỗi người, không cần ghi số nước.")</p>
     </div>
     <nav class="toolbar" aria-label="Đổi tháng">
         <a class="btn btn-secondary" asp-action="Index" asp-route-period="@ShiftPeriod(Model.Period, -1)">Tháng trước</a>
@@ -30,7 +32,10 @@ else
                 <tr>
                     <th scope="col">Phòng</th>
                     <th scope="col" class="is-money">Điện cũ</th><th scope="col" class="is-money">Điện mới</th><th scope="col">Dùng</th>
-                    <th scope="col" class="is-money">Nước cũ</th><th scope="col" class="is-money">Nước mới</th><th scope="col">Dùng</th>
+                    @if (w)
+                    {
+                        <th scope="col" class="is-money">Nước cũ</th><th scope="col" class="is-money">Nước mới</th><th scope="col">Dùng</th>
+                    }
                     <th scope="col"><span class="visually-hidden">Thao tác</span></th>
                 </tr>
             </thead>
@@ -49,9 +54,12 @@ else
                             <td class="is-money" data-label="Điện cũ">@row.ElectricityOld.ToString("0.##")</td>
                             <td class="is-money" data-label="Điện mới">@row.ElectricityNew?.ToString("0.##")</td>
                             <td data-label="Dùng điện">@((row.ElectricityNew - row.ElectricityOld)?.ToString("0.##")) số</td>
-                            <td class="is-money" data-label="Nước cũ">@row.WaterOld.ToString("0.##")</td>
-                            <td class="is-money" data-label="Nước mới">@row.WaterNew?.ToString("0.##")</td>
-                            <td data-label="Dùng nước">@((row.WaterNew - row.WaterOld)?.ToString("0.##")) số</td>
+                            @if (w)
+                            {
+                                <td class="is-money" data-label="Nước cũ">@row.WaterOld.ToString("0.##")</td>
+                                <td class="is-money" data-label="Nước mới">@row.WaterNew?.ToString("0.##")</td>
+                                <td data-label="Dùng nước">@((row.WaterNew - row.WaterOld)?.ToString("0.##")) số</td>
+                            }
                             <td class="is-action"><a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@row.ReadingId" aria-label="Sửa chỉ số phòng @row.RoomCode">Sửa</a></td>
                         }
                         else
@@ -69,6 +77,8 @@ else
                             </td>
                             <td class="is-money" data-label="Điện mới"><input asp-for="Rows[i].ElectricityNew" type="number" step="0.01" min="0" class="form-control form-control-sm meter-input d-inline-block" aria-label="Số điện mới @row.RoomCode" data-new="e" data-previous="@Invariant(row.PreviousElectricity)" /></td>
                             <td class="meter-use" data-label="Dùng điện" aria-live="polite"><span data-use="e">@(row.PreviousElectricity.HasValue ? $"Tháng trước {row.PreviousElectricity:0.##} số" : "")</span></td>
+                            @if (w)
+                            {
                             <td class="is-money" data-label="Nước cũ">
                                 @if (row.IsFirstReading)
                                 {
@@ -82,6 +92,7 @@ else
                             </td>
                             <td class="is-money" data-label="Nước mới"><input asp-for="Rows[i].WaterNew" type="number" step="0.01" min="0" class="form-control form-control-sm meter-input d-inline-block" aria-label="Số nước mới @row.RoomCode" data-new="w" data-previous="@Invariant(row.PreviousWater)" /></td>
                             <td class="meter-use" data-label="Dùng nước" aria-live="polite"><span data-use="w">@(row.PreviousWater.HasValue ? $"Tháng trước {row.PreviousWater:0.##} số" : "")</span></td>
+                            }
                             <td class="is-empty"></td>
                         }
                     </tr>
@@ -108,7 +119,7 @@ else
             <input type="search" class="form-control" style="width: 220px" placeholder="Lọc theo phòng, tháng" aria-label="Lọc lịch sử" data-filter="#bang-lich-su" />
         </div>
         <div class="table-scroll"><table class="table" id="bang-lich-su">
-            <thead><tr><th scope="col">Tháng</th><th scope="col">Phòng</th><th scope="col" class="is-money">Điện</th><th scope="col" class="is-money">Dùng</th><th scope="col" class="is-money">Nước</th><th scope="col" class="is-money">Dùng</th></tr></thead>
+            <thead><tr><th scope="col">Tháng</th><th scope="col">Phòng</th><th scope="col" class="is-money">Điện</th><th scope="col" class="is-money">Dùng</th>@if (historyWater) {<th scope="col" class="is-money">Nước</th><th scope="col" class="is-money">Dùng</th>}</tr></thead>
             <tbody>
                 @foreach (var h in Model.History)
                 {
@@ -117,8 +128,16 @@ else
                         <th scope="row" data-label="Phòng"><span><a class="room-code text-reset" asp-controller="Room" asp-action="Details" asp-route-id="@h.RoomId" asp-fragment="chi-so">@h.RoomCode</a> @h.TenantName@if (h.Adjusted) {<span class="cell-note d-block">Đã sửa</span>}</span></th>
                         <td class="is-money" data-label="Điện">@h.ElectricityOld.ToString("0.##") đến @h.ElectricityNew.ToString("0.##")</td>
                         <td class="is-money" data-label="Dùng điện">@((h.ElectricityNew - h.ElectricityOld).ToString("0.##"))</td>
-                        <td class="is-money" data-label="Nước">@h.WaterOld.ToString("0.##") đến @h.WaterNew.ToString("0.##")</td>
-                        <td class="is-money" data-label="Dùng nước">@((h.WaterNew - h.WaterOld).ToString("0.##"))</td>
+                        @if (historyWater && h.WaterMetered)
+                        {
+                            <td class="is-money" data-label="Nước">@h.WaterOld.ToString("0.##") đến @h.WaterNew.ToString("0.##")</td>
+                            <td class="is-money" data-label="Dùng nước">@((h.WaterNew - h.WaterOld).ToString("0.##"))</td>
+                        }
+                        else if (historyWater)
+                        {
+                            <td class="is-money" data-label="Nước">Tính theo người</td>
+                            <td class="is-empty"></td>
+                        }
                     </tr>
                 }
             </tbody>

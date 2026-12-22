@@ -1,6 +1,6 @@
 # 08. Lộ trình phát triển
 
-> Bản v1.4, ngày 22/12/2026. Lịch sử thay đổi xem tài liệu 00.
+> Bản v1.5, ngày 22/12/2026 (CR-09: nước tính theo người). Lịch sử thay đổi xem tài liệu 00.
 
 ## 1. Hai giai đoạn
 
@@ -108,7 +108,7 @@ Các bước này đụng tới dữ liệu đã có. Trước mỗi bước ph�
 | Chỉ có một người dùng, quên mật khẩu là mất quyền vào | Đã làm ở Đợt 1: mã khôi phục 16 ký tự. Mất cả mã thì đặt lại bằng biến môi trường, xem `docs/HUONG_DAN_DEPLOY.md` |
 | Ghi nhiều bước tiền không cùng một giao dịch (L14) | Gộp giao dịch ở Đợt 4; Đợt 2 và 5 áp dụng luôn cho phần mới. Đợt 2 đã gộp: lập hợp đồng, trả phòng, lập hóa đơn có trừ tạm ứng, hủy hóa đơn |
 
-## 7. Quyết định khi làm Đợt 1, 2, 2b và 3
+## 7. Quyết định khi làm Đợt 1, 2, 2b, 3 và CR-09
 
 Các điểm dưới đây chưa có trong quy tắc đã chốt, hoặc làm khác một chút so với quy tắc. Tất cả là **đề xuất**, sửa được nếu bạn muốn khác.
 
@@ -134,10 +134,11 @@ Các điểm dưới đây chưa có trong quy tắc đã chốt, hoặc làm kh
 | Ảnh chụp hiện trạng | Chưa làm: máy chủ miễn phí không giữ tệp tải lên | |
 | Chỉ số theo phòng (5.2.1) | Số cũ lấy từ lần ghi gần nhất của **phòng** trước kỳ đang ghi, kể cả lần ghi của khách trước. Mỗi lần ghi vẫn gắn với hợp đồng để biết của khách nào; trong cùng một kỳ, khách cũ và khách mới mỗi người ghi một lần | BR32, BR33; sửa L9 |
 | Ngày chốt chỉ số | Là ngày ghi chỉ số trên phần mềm. Đơn giá (BR31), dịch vụ đang dùng và số người ở (BR14) đều lấy theo ngày này | Chưa có ô ngày chốt riêng; ghi bù kỳ cũ thì ngày chốt là ngày ghi |
-| Danh mục dịch vụ (5.1.1) | Điện, nước luôn có, tính theo đồng hồ, không ngừng được. Dịch vụ khác tính theo phòng, theo số người ở hoặc theo số lượng. Dịch vụ đã có hợp đồng dùng thì không xóa, không đổi cách tính, chỉ ngừng; ngừng thì các hợp đồng thôi dùng từ hôm đó. "Phí dịch vụ cố định" cũ thành dịch vụ "Dịch vụ chung" tính theo phòng | BR30 |
+| Danh mục dịch vụ (5.1.1) | Điện, nước luôn có, không ngừng được. Điện tính theo đồng hồ; nước tính theo đồng hồ hoặc theo người (CR-09). Dịch vụ khác tính theo phòng, theo số người ở hoặc theo số lượng. Dịch vụ đã có hợp đồng dùng thì không xóa, không đổi cách tính, chỉ ngừng; ngừng thì các hợp đồng thôi dùng từ hôm đó. "Phí dịch vụ cố định" cũ thành dịch vụ "Dịch vụ chung" tính theo phòng | BR30 |
 | Đơn giá (5.1.2) | Mỗi dịch vụ có lịch sử giá theo ngày áp dụng; mỗi ngày một mức. Chỉ xóa được mức giá chưa tới ngày áp dụng | BR29, BR31 |
 | Dịch vụ của hợp đồng (5.1.3) | Đăng ký theo từng hợp đồng, có ngày bắt đầu và ngày thôi dùng; dịch vụ đánh dấu "tự thêm" thì hợp đồng mới tự có. Hóa đơn tính dịch vụ đang dùng vào ngày chốt, đủ tháng; tính theo ngày ở chờ Đợt 4 (BR39). Muốn đổi số lượng thì thôi dùng rồi đăng ký lại | DFD 5.1.3 đọc hợp đồng hiệu lực ở D5, ghi "Dịch vụ đã đăng ký" vào D6 |
 | Tính theo người (BR14) | Đếm người đứng tên và người ở cùng có mặt vào ngày chốt | |
+| Nước tính theo người (CR-09) | 100.000đ mỗi người mỗi tháng, đếm như BR14. Mỗi mức giá của nước ghi cách tính và ngày áp dụng, đổi ở trang Dịch vụ, mục Nước. Khi tính theo người: không hỏi số nước ở trang Điện nước, trang sửa chỉ số và biên bản; số nước của phòng giữ nguyên. Dữ liệu đang có chuyển sang từ ngày 1 của tháng chạy bản cập nhật; hóa đơn đã lập không đổi | BR14, BR29, BR30, BR32 |
 | Sửa chỉ số ghi sai (5.2.2) | Chỉ sửa lần ghi gần nhất của phòng, vì số cũ của kỳ sau nối từ kỳ này. Kỳ đó đã có hóa đơn chưa hủy thì phải hủy hóa đơn trước. Số cũ chỉ sửa được ở lần ghi đầu tiên của phòng. Bắt buộc ghi lý do; số trước khi sửa được lưu lại và hiện ở trang phòng | BR35; DFD 5.2.2 đọc tình trạng lập hóa đơn từ D7 |
 | Tra cứu chỉ số (5.2.5) | Trang phòng hiện 12 lần ghi gần nhất của phòng qua các khách; trang Điện nước hiện 6 tháng của mọi phòng | |
 | Bản in hợp đồng | Mẫu có thông tin hai bên, người ở cùng, thời hạn, giá, đơn giá điện nước và dịch vụ hợp đồng đang dùng theo giá hôm in, cọc, tạm ứng. Điều khoản lấy từ BR19, BR24, BR26, BR41, chừa một dòng để hai bên ghi thêm; có phụ lục gia hạn | Phần mềm không có mẫu hợp đồng sẵn; điều khoản pháp lý khác do hai bên tự bổ sung |

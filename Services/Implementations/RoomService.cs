@@ -14,6 +14,7 @@ namespace NhaTroManagement.Services.Implementations
         private readonly IAssetRepository _assetRepository;
         private readonly IRepairRepository _repairRepository;
         private readonly IMeterReadingRepository _meterReadingRepository;
+        private readonly IServiceTypeRepository _serviceTypeRepository;
 
         public RoomService(
             IRoomRepository roomRepository,
@@ -22,7 +23,8 @@ namespace NhaTroManagement.Services.Implementations
             IPropertyRepository propertyRepository,
             IAssetRepository assetRepository,
             IRepairRepository repairRepository,
-            IMeterReadingRepository meterReadingRepository)
+            IMeterReadingRepository meterReadingRepository,
+            IServiceTypeRepository serviceTypeRepository)
         {
             _roomRepository = roomRepository;
             _contractRepository = contractRepository;
@@ -31,6 +33,7 @@ namespace NhaTroManagement.Services.Implementations
             _assetRepository = assetRepository;
             _repairRepository = repairRepository;
             _meterReadingRepository = meterReadingRepository;
+            _serviceTypeRepository = serviceTypeRepository;
         }
 
         public async Task<List<RoomListItem>> GetListAsync()
@@ -74,6 +77,7 @@ namespace NhaTroManagement.Services.Implementations
                 Assets = await _assetRepository.GetByRoomAsync(id),
                 Repairs = await _repairRepository.GetByRoomAsync(id),
                 Readings = (await _meterReadingRepository.GetByRoomAsync(id)).Take(12).ToList(),
+                Water = await _serviceTypeRepository.GetMeteredAsync((await _propertyRepository.GetCurrentAsync()).Id, MeterKind.Nuoc),
                 Debt = invoices
                     .Where(i => i.ContractId == current?.Id && i.Status != InvoiceStatus.DaThuDu)
                     .Sum(i => i.TotalAmount - i.PaidAmount)

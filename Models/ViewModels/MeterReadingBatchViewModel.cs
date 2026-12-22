@@ -14,6 +14,9 @@ namespace NhaTroManagement.Models.ViewModels
         public List<MeterHistoryRow> History { get; set; } = new();
         public decimal ElectricityUnitPrice { get; set; }
         public decimal WaterUnitPrice { get; set; }
+
+        // Nước tính theo người thì không ghi số nước (CR-09)
+        public bool WaterMetered { get; set; } = true;
     }
 
     public class MeterReadingRowViewModel
@@ -30,7 +33,7 @@ namespace NhaTroManagement.Models.ViewModels
 
         public decimal WaterOld { get; set; }
 
-        [Required(ErrorMessage = "Nhập số nước mới")]
+        // Bắt buộc khi nước tính theo đồng hồ; kiểm ở MeterReadingService
         public decimal? WaterNew { get; set; }
 
         // true = kỳ đầu tiên, cho phép sửa tay số cũ
@@ -56,5 +59,6 @@ namespace NhaTroManagement.Models.ViewModels
         public decimal ElectricityNew { get; set; }
         public decimal WaterOld { get; set; }
         public decimal WaterNew { get; set; }
+        public bool WaterMetered { get; set; } = true;
     }
 }

@@ -109,6 +109,10 @@ namespace NhaTroManagement.Services.Implementations
             {
                 Price = price,
                 EffectiveDate = input.EffectiveDate.Date,
+                // Nước tính theo đồng hồ hoặc theo người từ ngày áp dụng (CR-09); điện luôn theo đồng hồ
+                ChargeType = type.Meter == MeterKind.Nuoc
+                    ? input.ChargeType == ServiceChargeType.TheoNguoi ? ServiceChargeType.TheoNguoi : ServiceChargeType.TheoDongHo
+                    : null,
                 Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim()
             });
             await _serviceRepository.SaveAsync();
@@ -133,7 +137,7 @@ namespace NhaTroManagement.Services.Implementations
         {
             var type = await _serviceRepository.GetByIdAsync(id);
             if (type == null) return (false, "Không tìm thấy dịch vụ");
-            if (type.Meter.HasValue) return (false, "Điện, nước luôn được tính theo đồng hồ");
+            if (type.Meter.HasValue) return (false, "Điện, nước luôn được tính tiền nên không ngừng được. Nước muốn tính theo người thì đổi ở mục Đổi giá");
 
             type.IsActive = active;
             if (!active)

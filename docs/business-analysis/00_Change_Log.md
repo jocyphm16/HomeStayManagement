@@ -17,6 +17,7 @@ Tệp này lưu lại mọi lần yêu cầu thay đổi: đổi gì, vì sao, �
 | v1.6 | 22/12/2026 | Xong giao diện mọi màn hình; xong Đợt 1 (tài khoản, cơ sở, phòng) và Đợt 2 (khách thuê, hợp đồng, cọc và tạm ứng) trong mã nguồn; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
 | v1.7 | 22/12/2026 | CR-08: làm sớm đồ đạc trong phòng, biên bản nhận và trả phòng, sửa chữa, thu tiền chuyển khoản có mã giao dịch; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
 | v1.8 | 22/12/2026 | Xong Đợt 3 trong mã nguồn: danh mục dịch vụ, đơn giá theo ngày áp dụng, dịch vụ theo hợp đồng, chỉ số gắn với phòng (sửa L9), sửa chỉ số ghi sai. Làm đúng phạm vi Đợt 3 đã có, không phải thay đổi yêu cầu; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
+| v1.9 | 22/12/2026 | CR-09: nước tính theo người, 100.000đ mỗi người mỗi tháng; cấu trúc chức năng không đổi | 9 | 70 | 39 / 31 / 0 |
 
 ## 2. Các thay đổi yêu cầu
 
@@ -110,6 +111,21 @@ Tệp này lưu lại mọi lần yêu cầu thay đổi: đổi gì, vì sao, �
 | Sau | Làm ngay thành Đợt 2b, trước Đợt 3. Các chức năng vẫn giữ nhãn giai đoạn trong BFD. Làm luôn phần trừ tiền đền vào cọc của 4.2.3; hóa đơn tất toán (6.1.2) vẫn ở Đợt 5. "Chi phí phụ thêm" hiểu là chi phí sửa chữa, lắp thêm đồ và ai chịu; phiếu chi, sổ quỹ (phân hệ 7) chưa làm |
 | Bám sát BFD, DFD | Không thêm chức năng ngoài BFD. Dữ liệu đi đúng kho trong DFD: đồ đạc ở D3, biên bản ở D5, sửa chữa ở D9; hóa đơn (6.1) đọc chi phí khách chịu từ D9; thu tiền (6.2) ghi D7. Không làm mã QR cho tiền cọc vì DFD 4.2 không có luồng này |
 | Tài liệu bị ảnh hưởng | 02 (mục 8), 08 (Đợt 2b, mục 4 và 7), 10 (cột bảng hiện có). Sơ đồ BFD và DFD không đổi |
+
+### CR-09. Tiền nước tính theo người
+
+| | |
+|---|---|
+| Thời điểm | 22/12/2026 16:43 |
+| Yêu cầu | "sửa lại cấu hình phòng là 100k/người tiền nước" |
+| Lý do | Nhà trọ thu tiền nước theo đầu người, không theo số trên đồng hồ |
+| Trước | BR29: nước 15.000đ mỗi số (giá tạm), luôn tính theo đồng hồ; mỗi tháng ghi số nước của từng phòng |
+| Sau | Nước 100.000đ mỗi người mỗi tháng. Số người đếm vào ngày ghi chỉ số, gồm người đứng tên và người ở cùng (như BR14). Mỗi mức giá của nước ghi kèm cách tính (theo đồng hồ hoặc theo người) và ngày áp dụng, nên đổi qua lại được ở trang Dịch vụ, mục Nước; hóa đơn đã lập giữ nguyên. Khi nước tính theo người, trang Điện nước, trang sửa chỉ số và biên bản bàn giao không hỏi số nước; số nước của phòng giữ nguyên để sau này quay lại tính theo đồng hồ vẫn nối được |
+| Mặc định tôi chọn | Dữ liệu đang có chuyển sang cách tính mới từ ngày 1 của tháng chạy bản cập nhật (01/12/2026 nếu cập nhật trong tháng 12/2026). Cơ sở dữ liệu tạo mới có sẵn nước 100.000đ mỗi người. Điện vẫn luôn tính theo đồng hồ. Đổi được ngày, giá, cách tính trên giao diện |
+| Bám sát BFD, DFD | Không thêm chức năng: thay đổi nằm trong 5.1.2 Thiết lập đơn giá, 5.2.1 Ghi chỉ số định kỳ và 6.1.1 Lập hóa đơn định kỳ. Kho D6 không đổi; chỉ số nước chỉ được ghi và đưa vào 6.1 khi nước tính theo đồng hồ |
+| Mã nguồn | Migration `WaterChargeByPerson`: thêm cột `ServicePrices.ChargeType` và chuyển dữ liệu. Sửa `ServiceType`, `DatabaseSeeder`, `ServiceTypeService`, `MeterReadingService`, `InvoiceService`, `HandoverService`, `RoomService`; các trang Dịch vụ, Điện nước, Hóa đơn, Biên bản, Phòng, Hợp đồng; PDF hóa đơn và biên bản |
+| Kiểm thử | Chạy lại 172 mục cũ (mục giá khởi tạo đổi theo CR-09) và thêm 14 mục cho nước tính theo người: 186 mục đạt, ngày 22/12/2026 |
+| Tài liệu bị ảnh hưởng | 06 (BR14, BR29, BR30, BR32), 08 (mục 7). Bộ tài liệu dự án: 03, 05, 07, 08, 09, 12, 15. Sơ đồ BFD và DFD không đổi |
 
 ## 3. Mã chức năng thay đổi so với v1.0
 

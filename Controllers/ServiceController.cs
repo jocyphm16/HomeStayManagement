@@ -43,7 +43,8 @@ namespace NhaTroManagement.Controllers
                 ChargeType = t.ChargeType,
                 Unit = t.Unit,
                 AutoAddToNewContracts = t.AutoAddToNewContracts,
-                IsMetered = t.Meter.HasValue
+                IsMetered = t.Meter.HasValue,
+                Meter = t.Meter
             });
         }
 

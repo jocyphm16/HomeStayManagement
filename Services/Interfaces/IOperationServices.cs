@@ -17,6 +17,7 @@ namespace NhaTroManagement.Services.Interfaces
         Task<HandoverFormViewModel?> PrepareAsync(int contractId, HandoverType type);
         Task<(bool Success, string? Error)> SaveAsync(HandoverFormViewModel input);
         Task<Handover?> GetAsync(int contractId, HandoverType type);
+        Task<bool> IsWaterMeteredOnAsync(DateTime date);
     }
 
     // Sửa chữa (8.1) và tra cứu lịch sử bảo trì (8.2)

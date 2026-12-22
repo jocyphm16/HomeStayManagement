@@ -6,13 +6,15 @@
     var current = t.Prices.Where(p => p.EffectiveDate.Date <= today).OrderByDescending(p => p.EffectiveDate).FirstOrDefault();
     var using_ = Model.Registrations.Where(r => r.EndDate == null || r.EndDate >= today).ToList();
     var ended = Model.Registrations.Where(r => r.EndDate != null && r.EndDate < today).ToList();
+    var isWater = t.Meter == MeterKind.Nuoc;
+    var waterByPerson = isWater && !t.IsMeteredOn(today);
 }
 
 <ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Dịch vụ</a></li><li class="breadcrumb-item active" aria-current="page">@t.Name</li></ol>
 <div class="page-head">
     <div>
         <h1 class="page-title">@t.Name</h1>
-        <p class="page-lead">@ChargeTypeName(t.ChargeType), @PriceText(t.PriceOn(today), t.Unit).@if (!t.IsActive) {<span class="tag tag-plain ms-1">Đã ngừng</span>}</p>
+        <p class="page-lead">@ChargeTypeName(t.ChargeTypeOn(today)), @PriceText(t.PriceOn(today), t.UnitOn(today)).@if (!t.IsActive) {<span class="tag tag-plain ms-1">Đã ngừng</span>}</p>
     </div>
     <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@t.Id">Sửa tên, cách tính</a>
 </div>
@@ -29,7 +31,7 @@
                     var future = p.EffectiveDate.Date > today;
                     <tr>
                         <th scope="row" class="is-lead"><span>@(p.EffectiveDate.Year <= 2000 ? "Ban đầu" : p.EffectiveDate.ToString("dd/MM/yyyy"))@if (p == current) {<span class="tag tag-solid ms-2">Đang áp dụng</span>}@if (future) {<span class="tag tag-attention ms-2">Sắp áp dụng</span>}</span></th>
-                        <td class="is-money" data-label="Đơn giá">@p.Price.ToString("N0")</td>
+                        <td class="is-money" data-label="Đơn giá"><span>@p.Price.ToString("N0")@if (isWater) {<span class="cell-note d-block">mỗi @t.UnitOf(p)</span>}</span></td>
                         <td class="@(string.IsNullOrEmpty(p.Note) ? "is-empty" : null)" data-label="Ghi chú">@p.Note</td>
                         <td class="@(future ? "is-action" : "is-empty")">
                             @if (future)
@@ -48,6 +50,16 @@
     <section aria-labelledby="doi-gia">
         <h2 class="section-title mb-2" id="doi-gia">Đổi giá</h2>
         <form asp-action="AddPrice" asp-route-id="@t.Id" method="post">
+            @if (isWater)
+            {
+                <fieldset class="mb-3">
+                    <legend class="form-label">Cách tính</legend>
+                    <div class="choice choice-stack">
+                        <label class="form-check"><input class="form-check-input" type="radio" name="NewPrice.ChargeType" value="@ServiceChargeType.TheoNguoi" checked="@waterByPerson" /> <span>Theo số người ở <span class="cell-note d-block">Đơn giá mỗi người mỗi tháng. Không cần ghi số nước; hóa đơn lấy số người ở vào ngày ghi chỉ số, gồm người đứng tên</span></span></label>
+                        <label class="form-check"><input class="form-check-input" type="radio" name="NewPrice.ChargeType" value="@ServiceChargeType.TheoDongHo" checked="@(!waterByPerson)" /> <span>Theo số trên đồng hồ <span class="cell-note d-block">Đơn giá mỗi số; mỗi tháng ghi số nước của từng phòng</span></span></label>
+                    </div>
+                </fieldset>
+            }
             <div class="row">
                 <div class="col-sm-6 mb-3">
                     <label asp-for="NewPrice.Price" class="form-label"></label>

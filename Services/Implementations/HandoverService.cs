@@ -11,17 +11,30 @@ namespace NhaTroManagement.Services.Implementations
         private readonly IContractRepository _contractRepository;
         private readonly IAssetRepository _assetRepository;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IServiceTypeRepository _serviceTypeRepository;
+        private readonly IPropertyRepository _propertyRepository;
 
         public HandoverService(
             IHandoverRepository handoverRepository,
             IContractRepository contractRepository,
             IAssetRepository assetRepository,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            IServiceTypeRepository serviceTypeRepository,
+            IPropertyRepository propertyRepository)
         {
             _handoverRepository = handoverRepository;
             _contractRepository = contractRepository;
             _assetRepository = assetRepository;
             _unitOfWork = unitOfWork;
+            _serviceTypeRepository = serviceTypeRepository;
+            _propertyRepository = propertyRepository;
+        }
+
+        // Nước tính theo người vào ngày đó thì biên bản không cần chỉ số nước (CR-09)
+        public async Task<bool> IsWaterMeteredOnAsync(DateTime date)
+        {
+            var property = await _propertyRepository.GetCurrentAsync();
+            return (await _serviceTypeRepository.GetMeteredAsync(property.Id, MeterKind.Nuoc))?.IsMeteredOn(date) ?? true;
         }
 
         public async Task<Handover?> GetAsync(int contractId, HandoverType type) =>
@@ -70,6 +83,10 @@ namespace NhaTroManagement.Services.Implementations
                     ? contract.StartDate : DateTime.Today;
                 await FillIndexesAsync(model, contract);
             }
+
+            // Biên bản đã có số nước thì vẫn hiện để sửa được
+            model.WaterMetered = (model.WaterIndex.HasValue && existing != null) || await IsWaterMeteredOnAsync(model.Date);
+            if (!model.WaterMetered) model.WaterIndex = null;
 
             // Đồ thêm vào phòng sau khi lập biên bản cũng được đưa vào để kiểm
             foreach (var asset in assets.Where(a => model.Items.All(i => i.AssetId != a.Id)))

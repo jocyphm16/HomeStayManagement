@@ -141,7 +141,14 @@
                         <th scope="row" class="is-lead"><span>@PeriodName(m.Period)@if (m.Adjustments.Count > 0) {<span class="cell-note d-block">Đã sửa @m.Adjustments.Count lần, gần nhất: @m.Adjustments.OrderByDescending(a => a.CreatedAt).First().Reason</span>}</span></th>
                         <td data-label="Khách">@m.Contract?.Tenant?.FullName</td>
                         <td class="is-money" data-label="Điện"><span>@m.ElectricityOld.ToString("0.##") đến @m.ElectricityNew.ToString("0.##")<span class="cell-note d-block">@((m.ElectricityNew - m.ElectricityOld).ToString("0.##")) số</span></span></td>
-                        <td class="is-money" data-label="Nước"><span>@m.WaterOld.ToString("0.##") đến @m.WaterNew.ToString("0.##")<span class="cell-note d-block">@((m.WaterNew - m.WaterOld).ToString("0.##")) số</span></span></td>
+                        @if (Model.Water?.IsMeteredOn(m.RecordedAt) ?? true)
+                        {
+                            <td class="is-money" data-label="Nước"><span>@m.WaterOld.ToString("0.##") đến @m.WaterNew.ToString("0.##")<span class="cell-note d-block">@((m.WaterNew - m.WaterOld).ToString("0.##")) số</span></span></td>
+                        }
+                        else
+                        {
+                            <td class="is-money" data-label="Nước">Tính theo người</td>
+                        }
                         <td data-label="Ngày ghi">@m.RecordedAt.ToString("dd/MM/yyyy")</td>
                         <td class="@(latest ? "is-action" : "is-empty")">@if (latest) {<a class="btn btn-sm btn-secondary" asp-controller="MeterReading" asp-action="Edit" asp-route-id="@m.Id" aria-label="Sửa chỉ số @PeriodName(m.Period)">Sửa</a>}</td>
                     </tr>

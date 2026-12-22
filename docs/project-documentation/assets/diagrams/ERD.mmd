@@ -1,0 +1,172 @@
+erDiagram
+    CONTRACTS ||--o{ CONTRACTCHANGES : "có"
+    CONTRACTS ||--o{ CONTRACTOCCUPANTS : "có"
+    TENANTS ||--o{ CONTRACTOCCUPANTS : "ở cùng"
+    ROOMS ||--o{ CONTRACTS : "cho thuê"
+    TENANTS ||--o{ CONTRACTS : "đứng tên"
+    ROOMASSETS |o--o{ HANDOVERITEMS : "kiểm món"
+    HANDOVERS ||--o{ HANDOVERITEMS : "có"
+    CONTRACTS ||--o{ HANDOVERS : "có"
+    CONTRACTS ||--o{ HELDMONEYENTRIES : "có"
+    INVOICES |o--o{ HELDMONEYENTRIES : "trừ vào"
+    INVOICES ||--o{ INVOICEDETAILS : "có"
+    REPAIRS |o--o{ INVOICEDETAILS : "tính phí"
+    CONTRACTS ||--o{ INVOICES : "có"
+    METERREADINGS ||--o{ METERREADINGADJUSTMENTS : "có"
+    CONTRACTS ||--o{ METERREADINGS : "có"
+    INVOICES ||--o{ PAYMENTS : "có"
+    ROOMASSETS |o--o{ REPAIRS : "sửa món"
+    ROOMS ||--o{ REPAIRS : "sửa tại"
+    ROOMS ||--o{ ROOMASSETS : "chứa"
+    PROPERTIES ||--o{ ROOMS : "có"
+    SERVICETYPES ||--o{ SERVICEPRICES : "có"
+    CONTRACTS ||--o{ SERVICEREGISTRATIONS : "có"
+    SERVICETYPES ||--o{ SERVICEREGISTRATIONS : "có"
+    PROPERTIES ||--o{ SERVICETYPES : "cung cấp"
+    CONTRACTCHANGES {
+        int Id PK
+        int ContractId FK
+        int Type
+        timestamp NewEndDate
+        decimal NewRentPrice
+    }
+    CONTRACTOCCUPANTS {
+        int Id PK
+        int ContractId FK
+        int TenantId FK
+        timestamp MoveInDate
+        timestamp MoveOutDate
+    }
+    CONTRACTS {
+        int Id PK
+        int RoomId FK
+        int TenantId FK
+        timestamp StartDate
+        timestamp EndDate
+        int Status
+        int RenewalStatus
+    }
+    DATAPROTECTIONKEYS {
+        int Id PK
+        string FriendlyName
+    }
+    HANDOVERITEMS {
+        int Id PK
+        int HandoverId FK
+        int AssetId FK
+        string AssetName
+        int Condition
+        decimal Compensation
+    }
+    HANDOVERS {
+        int Id PK
+        int ContractId FK
+        int Type
+        timestamp Date
+    }
+    HELDMONEYENTRIES {
+        int Id PK
+        int ContractId FK
+        int Fund
+        int Kind
+        decimal Amount
+        int InvoiceId FK
+        timestamp CancelledAt
+    }
+    INVOICEDETAILS {
+        int Id PK
+        int InvoiceId FK
+        int ItemType
+        decimal Quantity
+        decimal UnitPrice
+        decimal Amount
+        int RepairId FK
+    }
+    INVOICES {
+        int Id PK
+        string InvoiceCode
+        int ContractId FK
+        string Period
+        decimal TotalAmount
+        decimal PaidAmount
+        int Status
+    }
+    METERREADINGADJUSTMENTS {
+        int Id PK
+        int MeterReadingId FK
+        string Reason
+    }
+    METERREADINGS {
+        int Id PK
+        int ContractId FK
+        string Period
+        decimal ElectricityNew
+        decimal WaterNew
+        timestamp RecordedAt
+    }
+    PAYMENTS {
+        int Id PK
+        int InvoiceId FK
+        decimal Amount
+        timestamp CancelledAt
+        int Method
+        string TransactionCode
+    }
+    PROPERTIES {
+        int Id PK
+        string BankBin
+        string Name
+    }
+    REPAIRS {
+        int Id PK
+        int RoomId FK
+        int AssetId FK
+        int Kind
+        int Status
+        decimal ActualCost
+        int Payer
+    }
+    ROOMASSETS {
+        int Id PK
+        int RoomId FK
+        string Name
+        int Condition
+        timestamp RemovedDate
+    }
+    ROOMS {
+        int Id PK
+        string RoomCode
+        int Status
+        int PropertyId FK
+    }
+    SERVICEPRICES {
+        int Id PK
+        int ServiceTypeId FK
+        decimal Price
+        timestamp EffectiveDate
+    }
+    SERVICEREGISTRATIONS {
+        int Id PK
+        int ContractId FK
+        int ServiceTypeId FK
+        int Quantity
+        timestamp StartDate
+        timestamp EndDate
+    }
+    SERVICETYPES {
+        int Id PK
+        int PropertyId FK
+        string Name
+        int ChargeType
+        int Meter
+    }
+    TENANTS {
+        int Id PK
+        string FullName
+        string IdentityCardNumber
+    }
+    USERS {
+        int Id PK
+        string Username
+        bool MustChangePassword
+    }

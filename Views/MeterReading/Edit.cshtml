@@ -27,7 +27,7 @@ else
         <table class="table table-stack">
             <thead><tr><th scope="col"><span class="visually-hidden">Đồng hồ</span></th><th scope="col" class="is-money">Số cũ</th><th scope="col" class="is-money">Số mới</th></tr></thead>
             <tbody>
-                @foreach (var (name, oldFor, newFor, oldValue) in new[] { ("Điện", "ElectricityOld", "ElectricityNew", r.ElectricityOld), ("Nước", "WaterOld", "WaterNew", r.WaterOld) })
+                @foreach (var (name, oldFor, newFor, oldValue) in new[] { ("Điện", "ElectricityOld", "ElectricityNew", r.ElectricityOld), ("Nước", "WaterOld", "WaterNew", r.WaterOld) }.Where(m => Model.WaterMetered || m.Item1 == "Điện"))
                 {
                     <tr>
                         <th scope="row" class="is-lead">@name</th>
@@ -50,6 +50,10 @@ else
         @if (!Model.CanEditOld)
         {
             <p class="form-text">Số cũ nối từ chỉ số kỳ trước của phòng nên không sửa ở đây.</p>
+        }
+        @if (!Model.WaterMetered)
+        {
+            <p class="form-text">Ngày ghi này nước tính theo người nên không có số nước.</p>
         }
         <div class="mb-3">
             <label asp-for="Reason" class="form-label"></label>
@@ -74,7 +78,7 @@ else
                 {
                     <tr>
                         <th scope="row" class="is-lead">@a.CreatedAt.ToString("dd/MM/yyyy HH:mm")</th>
-                        <td data-label="Số trước khi sửa">Điện @a.OldElectricityOld.ToString("0.##") đến @a.OldElectricityNew.ToString("0.##"), nước @a.OldWaterOld.ToString("0.##") đến @a.OldWaterNew.ToString("0.##")</td>
+                        <td data-label="Số trước khi sửa">Điện @a.OldElectricityOld.ToString("0.##") đến @a.OldElectricityNew.ToString("0.##")@if (Model.WaterMetered) {<text>, nước @a.OldWaterOld.ToString("0.##") đến @a.OldWaterNew.ToString("0.##")</text>}</td>
                         <td data-label="Lý do">@a.Reason</td>
                     </tr>
                 }

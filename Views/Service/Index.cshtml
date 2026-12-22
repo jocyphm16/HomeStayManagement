@@ -23,12 +23,12 @@
             var upcoming = t.UpcomingPrice;
             <tr class="@(t.IsActive ? null : "is-cancelled")">
                 <th scope="row" class="is-lead"><span><a class="text-reset" asp-action="Details" asp-route-id="@t.Id">@t.Name</a>@if (!t.IsActive) {<span class="cell-note d-block">Đã ngừng</span>}</span></th>
-                <td data-label="Cách tính"><span>@ChargeTypeName(t.ChargeType)@if (t.AutoAddToNewContracts) {<span class="cell-note d-block">Tự thêm vào hợp đồng mới</span>}</span></td>
-                <td class="is-money" data-label="Đơn giá"><span>@PriceText(t.PriceOn(today), t.Unit)@if (upcoming != null) {<span class="cell-note d-block">Từ @upcoming.EffectiveDate.ToString("dd/MM/yyyy"): @Money(upcoming.Price)</span>}</span></td>
+                <td data-label="Cách tính"><span>@ChargeTypeName(t.ChargeTypeOn(today))@if (t.AutoAddToNewContracts) {<span class="cell-note d-block">Tự thêm vào hợp đồng mới</span>}</span></td>
+                <td class="is-money" data-label="Đơn giá"><span>@PriceText(t.PriceOn(today), t.UnitOn(today))@if (upcoming != null) {<span class="cell-note d-block">Từ @upcoming.EffectiveDate.ToString("dd/MM/yyyy"): @(t.Meter.HasValue ? PriceText(upcoming.Price, t.UnitOf(upcoming)) : Money(upcoming.Price))</span>}</span></td>
                 <td data-label="Đang dùng">@(t.Meter.HasValue ? "Mọi phòng đang thuê" : Model.ActiveContracts[t.Id] == 0 ? "Chưa phòng nào" : $"{Model.ActiveContracts[t.Id]} hợp đồng")</td>
                 <td class="is-action"><a class="btn btn-sm btn-secondary" asp-action="Details" asp-route-id="@t.Id" aria-label="Xem @t.Name">Xem</a></td>
             </tr>
         }
     </tbody>
 </table>
-<p class="text-muted mt-2">Điện, nước tính theo số trên đồng hồ của phòng. Dịch vụ khác tính theo phòng, theo số người ở vào ngày chốt chỉ số (gồm người đứng tên), hoặc theo số lượng ghi trong hợp đồng.</p>
+<p class="text-muted mt-2">Điện tính theo số trên đồng hồ của phòng. Nước tính theo đồng hồ hoặc theo số người ở, đổi ở trang Nước. Dịch vụ khác tính theo phòng, theo số người ở vào ngày chốt chỉ số (gồm người đứng tên), hoặc theo số lượng ghi trong hợp đồng.</p>

@@ -1,6 +1,6 @@
 # 06. Quy tắc nghiệp vụ
 
-> Bản v1.4, ngày 22/12/2026. Lịch sử thay đổi xem tài liệu 00.
+> Bản v1.5, ngày 22/12/2026 (CR-09: nước tính theo người). Lịch sử thay đổi xem tài liệu 00.
 
 ## 1. Cách đọc
 
@@ -41,7 +41,7 @@ Tổng cộng 60 quy tắc: 35 có căn cứ, 25 đề xuất. Có 42 quy tắc 
 | BR11 | Một phòng chỉ có một hợp đồng hiệu lực tại một thời điểm. | 4 | 4.1.2 | Có căn cứ | `ContractService.cs:37-39`; quyết định Q1 | Khớp, nên thêm ràng buộc ở cơ sở dữ liệu |  |
 | BR12 | Một người được đứng tên nhiều hợp đồng, ở nhiều phòng hoặc nhiều thời kỳ. | 4 | 4.1.2, 4.5 | Có căn cứ | `Contract.cs:10`, không có kiểm tra chặn | Khớp |  |
 | BR13 | Người ở cùng có ngày đến và ngày đi. Rời đi thì ghi ngày đi, không xóa. | 3 | 3.2.1, 3.2.2 | Đề xuất | Giữ dữ liệu lịch sử | Chưa có |  |
-| BR14 | Phí theo đầu người tính theo số người đang ở vào ngày chốt chỉ số của kỳ, gồm cả người đại diện. | 5, 6 | 5.1.3, 6.1.1 | Đề xuất | Cần một mốc đếm thống nhất | Chưa có |  |
+| BR14 | Phí theo đầu người tính theo số người đang ở vào ngày chốt chỉ số của kỳ, gồm cả người đại diện. Áp dụng cả cho tiền nước khi nước tính theo người (CR-09). | 5, 6 | 5.1.3, 6.1.1 | Đề xuất | Cần một mốc đếm thống nhất | Chưa có |  |
 | BR15 | Khách thuê phải có họ tên và số điện thoại; số điện thoại bắt đầu bằng 0, dài 10 đến 11 số. | 3 | 3.1.1 | Có căn cứ | `TenantViewModel.cs:9-14` | Khớp |  |
 | BR16 | Người đứng tên hợp đồng phải có số CCCD. Trùng số CCCD với hồ sơ đã có thì cảnh báo. | 3, 4 | 3.1.1, 4.1.2 | Đề xuất | Hợp đồng cần giấy tờ tùy thân | Cần sửa: CCCD đang không bắt buộc (`TenantViewModel.cs:18-19`) |  |
 
@@ -66,10 +66,10 @@ Tổng cộng 60 quy tắc: 35 có căn cứ, 25 đề xuất. Có 42 quy tắc 
 
 | Mã | Nội dung | Phân hệ | Chức năng | Trạng thái | Căn cứ | So với mã nguồn | Mã cũ |
 |---|---|---|---|---|---|---|---|
-| BR29 | Giá khởi tạo: điện 3.800đ/số, nước 15.000đ/số (giá tạm), dịch vụ 150.000đ/phòng/tháng. Chủ nhà trọ sửa được. | 5 | 5.1.2 | Có căn cứ | `Program.cs:84-86` | Khớp | BR-01, BR-03 |
-| BR30 | Dịch vụ có ba cách tính: theo đồng hồ, theo phòng, theo người hoặc số lượng. | 5 | 5.1.1, 5.1.3 | Có căn cứ | Quyết định Q3 | Chưa có |  |
+| BR29 | Giá khởi tạo: điện 3.800đ/số, nước 100.000đ mỗi người mỗi tháng (CR-09; trước đó 15.000đ/số), dịch vụ 150.000đ/phòng/tháng. Chủ nhà trọ sửa được. | 5 | 5.1.2 | Có căn cứ | `DatabaseSeeder.SeedServices`; yêu cầu ngày 22/12/2026 (CR-09) | Khớp | BR-01, BR-03 |
+| BR30 | Dịch vụ có ba cách tính: theo đồng hồ, theo phòng, theo người hoặc số lượng. Điện luôn theo đồng hồ; nước theo đồng hồ hoặc theo người, đổi theo ngày áp dụng của đơn giá (CR-09). | 5 | 5.1.1, 5.1.3 | Có căn cứ | Quyết định Q3 | Chưa có |  |
 | BR31 | Đơn giá có ngày áp dụng. Hóa đơn dùng đơn giá có hiệu lực vào ngày chốt chỉ số; đổi giá không làm đổi hóa đơn đã lập. | 5, 6 | 5.1.2, 6.1.1 | Đề xuất | Tài liệu 05 mục 8 | Cần sửa: đang dùng giá tại lúc lập hóa đơn |  |
-| BR32 | Chỉ số gắn với phòng. Số cũ của kỳ này là số mới của kỳ liền trước, kể cả khi đổi khách; chỉ khác khi thay đồng hồ. | 5 | 5.2.1 | Đề xuất | Lỗi L9, L10 | Cần sửa: đang gắn với hợp đồng |  |
+| BR32 | Chỉ số gắn với phòng. Số cũ của kỳ này là số mới của kỳ liền trước, kể cả khi đổi khách; chỉ khác khi thay đồng hồ. Khi nước tính theo người thì không ghi số nước, số nước của phòng giữ nguyên (CR-09). | 5 | 5.2.1 | Đề xuất | Lỗi L9, L10 | Cần sửa: đang gắn với hợp đồng |  |
 | BR33 | Mỗi kỳ ghi một lần cho mỗi phòng. Số mới không nhỏ hơn số cũ, trừ khi thay đồng hồ. | 5 | 5.2.1, 5.2.4 | Có căn cứ | `MeterReadingService.cs:65-84`; `ApplicationDbContext.cs:26-28` | Khớp |  |
 | BR34 | Tiêu thụ gấp 2 lần trung bình 3 kỳ trước, hoặc bằng 0 khi phòng có người ở, thì cảnh báo nhưng vẫn cho lưu. | 5 | 5.2.3 | Đề xuất | Ngưỡng do tôi đề xuất | Chưa có |  |
 | BR35 | Chỉ số sai: chưa lập hóa đơn thì sửa trực tiếp; đã lập thì phải hủy hóa đơn trước. Chỉ sửa kỳ gần nhất; lưu số trước khi sửa và lý do. | 5 | 5.2.2 | Đề xuất | Tránh lệch số giữa các kỳ | Chưa có |  |

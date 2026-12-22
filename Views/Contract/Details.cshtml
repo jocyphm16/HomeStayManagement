@@ -205,7 +205,13 @@
 
 <section class="section" aria-labelledby="dich-vu" id="dich-vu-khoi">
     <h2 class="section-title" id="dich-vu">Dịch vụ</h2>
-    <p class="text-muted">Điện @PriceText(metered.FirstOrDefault(s => s.Meter == MeterKind.Dien)?.PriceOn(today) ?? 0, "số"), nước @PriceText(metered.FirstOrDefault(s => s.Meter == MeterKind.Nuoc)?.PriceOn(today) ?? 0, "số"), tính theo đồng hồ của phòng. <a asp-controller="Service" asp-action="Index">Xem đơn giá</a></p>
+    @{
+        var waterType = metered.FirstOrDefault(s => s.Meter == MeterKind.Nuoc);
+        var waterByPerson = waterType != null && !waterType.IsMeteredOn(today);
+    }
+    <p class="text-muted">@(waterByPerson
+        ? $"Điện {PriceText(metered.FirstOrDefault(s => s.Meter == MeterKind.Dien)?.PriceOn(today) ?? 0, "số")} theo đồng hồ của phòng; nước {PriceText(waterType!.PriceOn(today), "người")}, tính theo số người ở vào ngày ghi chỉ số."
+        : $"Điện {PriceText(metered.FirstOrDefault(s => s.Meter == MeterKind.Dien)?.PriceOn(today) ?? 0, "số")}, nước {PriceText(waterType?.PriceOn(today) ?? 0, "số")}, tính theo đồng hồ của phòng.") <a asp-controller="Service" asp-action="Index">Xem đơn giá</a></p>
     @if (services.Count > 0)
     {
         <table class="table table-stack">

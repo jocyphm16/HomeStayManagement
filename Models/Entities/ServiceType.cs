@@ -1,6 +1,6 @@
 ﻿namespace NhaTroManagement.Models.Entities
 {
-    // Dịch vụ của cơ sở và cách tính phí (5.1.1, kho D6). Điện và nước là dịch vụ theo đồng hồ, có sẵn.
+    // Dịch vụ của cơ sở và cách tính phí (5.1.1, kho D6). Điện và nước có sẵn; điện theo đồng hồ, nước theo đồng hồ hoặc theo người (CR-09).
     public class ServiceType
     {
         public int Id { get; set; }
@@ -22,10 +22,26 @@
         public List<ServicePrice> Prices { get; set; } = new();
 
         // Giá có hiệu lực vào một ngày (BR31)
-        public decimal PriceOn(DateTime date) => Prices
+        public decimal PriceOn(DateTime date) => PriceRowOn(date)?.Price ?? 0;
+
+        public ServicePrice? PriceRowOn(DateTime date) => Prices
             .Where(p => p.EffectiveDate.Date <= date.Date)
             .OrderBy(p => p.EffectiveDate).ThenBy(p => p.Id)
-            .LastOrDefault()?.Price ?? 0;
+            .LastOrDefault();
+
+        // Cách tính vào một ngày: nước đổi được giữa theo đồng hồ và theo người, theo ngày áp dụng của đơn giá (CR-09)
+        public ServiceChargeType ChargeTypeOn(DateTime date) => ChargeTypeOf(PriceRowOn(date));
+
+        public ServiceChargeType ChargeTypeOf(ServicePrice? price) => Meter.HasValue ? price?.ChargeType ?? ChargeType : ChargeType;
+
+        // Có phải ghi số đồng hồ vào ngày đó không
+        public bool IsMeteredOn(DateTime date) => Meter.HasValue && ChargeTypeOn(date) == ServiceChargeType.TheoDongHo;
+
+        // Đơn vị của đơn giá: điện, nước "số" hoặc "người"; dịch vụ khác theo khai báo
+        public string UnitOf(ServicePrice? price) => !Meter.HasValue ? Unit
+            : ChargeTypeOf(price) == ServiceChargeType.TheoNguoi ? "người" : "số";
+
+        public string UnitOn(DateTime date) => UnitOf(PriceRowOn(date));
 
         public ServicePrice? UpcomingPrice => Prices
             .Where(p => p.EffectiveDate.Date > DateTime.Today)
@@ -42,6 +58,10 @@
 
         public decimal Price { get; set; }
         public DateTime EffectiveDate { get; set; }
+
+        // Chỉ dùng cho nước: theo đồng hồ hoặc theo người từ ngày áp dụng (CR-09). Để trống là theo đồng hồ
+        public ServiceChargeType? ChargeType { get; set; }
+
         public string? Note { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
     }

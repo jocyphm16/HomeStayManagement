@@ -36,12 +36,15 @@ namespace NhaTroManagement.Services.Implementations
             var property = await _propertyRepository.GetCurrentAsync();
             var since = DateTime.ParseExact(period, "yyyy-MM", null).AddMonths(-6).ToString("yyyy-MM");
             var history = await _meterReadingRepository.GetSinceAsync(since);
+            var water = await _serviceTypeRepository.GetMeteredAsync(property.Id, MeterKind.Nuoc);
 
             var model = new MeterReadingBatchViewModel
             {
                 Period = period,
                 ElectricityUnitPrice = (await _serviceTypeRepository.GetMeteredAsync(property.Id, MeterKind.Dien))?.PriceOn(DateTime.Today) ?? 0,
-                WaterUnitPrice = (await _serviceTypeRepository.GetMeteredAsync(property.Id, MeterKind.Nuoc))?.PriceOn(DateTime.Today) ?? 0,
+                WaterUnitPrice = water?.PriceOn(DateTime.Today) ?? 0,
+                // Ngày chốt chỉ số là ngày ghi, nên cách tính nước lấy theo hôm nay (CR-09)
+                WaterMetered = WaterMeteredOn(water, DateTime.Today),
                 History = history
                     .Where(m => string.CompareOrdinal(m.Period, period) <= 0)
                     .OrderByDescending(m => m.Period).ThenBy(m => m.Contract?.Room?.RoomCode)
@@ -56,7 +59,8 @@ namespace NhaTroManagement.Services.Implementations
                         ElectricityOld = m.ElectricityOld,
                         ElectricityNew = m.ElectricityNew,
                         WaterOld = m.WaterOld,
-                        WaterNew = m.WaterNew
+                        WaterNew = m.WaterNew,
+                        WaterMetered = WaterMeteredOn(water, m.RecordedAt)
                     })
                     .ToList()
             };
@@ -99,13 +103,16 @@ namespace NhaTroManagement.Services.Implementations
         public async Task<(bool Success, List<string> Errors)> SaveBatchAsync(MeterReadingBatchViewModel model)
         {
             var errors = new List<string>();
+            // Không tin cờ gửi từ trình duyệt: cách tính nước lấy lại theo ngày ghi là hôm nay (CR-09)
+            var property = await _propertyRepository.GetCurrentAsync();
+            var waterMetered = WaterMeteredOn(await _serviceTypeRepository.GetMeteredAsync(property.Id, MeterKind.Nuoc), DateTime.Today);
 
             foreach (var row in model.Rows)
             {
                 if (row.AlreadyRecorded)
                     continue; // Bỏ qua dòng đã có dữ liệu kỳ này (chống ghi trùng)
 
-                if (row.ElectricityNew == null || row.WaterNew == null)
+                if (row.ElectricityNew == null || (waterMetered && row.WaterNew == null))
                     continue; // Bỏ qua dòng chưa nhập (cho phép nhập không đủ 4 phòng cùng lúc)
 
                 var contract = await _contractRepository.GetByIdAsync(row.ContractId);
@@ -119,6 +126,13 @@ namespace NhaTroManagement.Services.Implementations
                 {
                     row.ElectricityOld = previous.ElectricityNew;
                     row.WaterOld = previous.WaterNew;
+                }
+
+                // Nước tính theo người: giữ nguyên số nước của phòng để khi quay lại tính theo đồng hồ vẫn nối được (BR32)
+                if (!waterMetered)
+                {
+                    if (previous == null) row.WaterOld = 0;
+                    row.WaterNew = row.WaterOld;
                 }
 
                 // NFR-04: bắt buộc validate lại ở Server, không tin tưởng riêng client-side
@@ -143,7 +157,7 @@ namespace NhaTroManagement.Services.Implementations
                     ElectricityOld = row.ElectricityOld,
                     ElectricityNew = row.ElectricityNew.Value,
                     WaterOld = row.WaterOld,
-                    WaterNew = row.WaterNew.Value
+                    WaterNew = row.WaterNew ?? row.WaterOld
                 };
 
                 await _meterReadingRepository.AddAsync(reading);
@@ -164,7 +178,8 @@ namespace NhaTroManagement.Services.Implementations
                 ElectricityOld = reading.ElectricityOld,
                 ElectricityNew = reading.ElectricityNew,
                 WaterOld = reading.WaterOld,
-                WaterNew = reading.WaterNew
+                WaterNew = reading.WaterNew,
+                WaterMetered = await WaterMeteredOnAsync(reading.RecordedAt)
             };
             await CheckAdjustAsync(model, reading);
             return model;
@@ -178,6 +193,13 @@ namespace NhaTroManagement.Services.Implementations
             await CheckAdjustAsync(input, reading);
             if (input.Blocker != null) return (false, input.Blocker);
             if (string.IsNullOrWhiteSpace(input.Reason)) return (false, "Ghi lý do sửa");
+
+            // Nước tính theo người vào ngày ghi thì không có số nước để sửa (CR-09)
+            if (!await WaterMeteredOnAsync(reading.RecordedAt))
+            {
+                input.WaterOld = reading.WaterOld;
+                input.WaterNew = reading.WaterNew;
+            }
 
             // Số cũ nối từ kỳ trước nên chỉ sửa được ở lần ghi đầu tiên của phòng (BR32)
             var electricityOld = input.CanEditOld ? input.ElectricityOld : reading.ElectricityOld;
@@ -202,6 +224,14 @@ namespace NhaTroManagement.Services.Implementations
             reading.WaterNew = input.WaterNew;
             await _meterReadingRepository.SaveAsync();
             return (true, null);
+        }
+
+        private static bool WaterMeteredOn(ServiceType? water, DateTime date) => water?.IsMeteredOn(date) ?? true;
+
+        private async Task<bool> WaterMeteredOnAsync(DateTime date)
+        {
+            var property = await _propertyRepository.GetCurrentAsync();
+            return WaterMeteredOn(await _serviceTypeRepository.GetMeteredAsync(property.Id, MeterKind.Nuoc), date);
         }
 
         // BR35: đã lập hóa đơn thì phải hủy hóa đơn trước; chỉ sửa lần ghi gần nhất của phòng

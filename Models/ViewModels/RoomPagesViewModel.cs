@@ -19,6 +19,7 @@ namespace NhaTroManagement.Models.ViewModels
         public List<RoomAsset> Assets { get; set; } = new();
         public List<Repair> Repairs { get; set; } = new();       // Mới nhất đứng trước
         public List<MeterReading> Readings { get; set; } = new(); // Chỉ số điện nước, mới nhất đứng trước
+        public ServiceType? Water { get; set; }                   // Để biết lần ghi nào nước tính theo người (CR-09)
     }
 
     public class TenantListItem
